@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>訂位候位桌況</title>
+<style>
+:root{--bg:#f3efe6;--fg:#23201b;--mut:#7a7366;--card:#fffdf8;--line:#ddd5c4;--ok:#2f8f5b;--okb:#dff1e6;--use:#2d5fa8;--useb:#dce8f8;--warn:#c9741a;--warnb:#fbe8cf;--bad:#b3322b;--badb:#f8dcd9;--ink:#23201b;--inkt:#fffdf8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17150f;--fg:#efe9db;--mut:#a39b8a;--card:#221f17;--line:#3a3629;--okb:#1d3a2b;--useb:#1b2f4d;--warnb:#4a3216;--badb:#4d211e;--ink:#efe9db;--inkt:#17150f;--ok:#5cc28a;--use:#7fa9e6;--warn:#eba054;--bad:#ef7b73}}
+:root[data-theme="dark"]{--bg:#17150f;--fg:#efe9db;--mut:#a39b8a;--card:#221f17;--line:#3a3629;--okb:#1d3a2b;--useb:#1b2f4d;--warnb:#4a3216;--badb:#4d211e;--ink:#efe9db;--inkt:#17150f;--ok:#5cc28a;--use:#7fa9e6;--warn:#eba054;--bad:#ef7b73}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;padding-bottom:calc(70px + var(--bb,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.clock{font-size:28px;font-weight:700;letter-spacing:.02em}
+.sum{font-size:13px;color:var(--mut);text-align:right}
+main{padding:12px 14px;max-width:720px;margin:0 auto}
+h2{font-size:15px;margin:18px 0 8px;color:var(--mut);font-weight:600}
+.btns{display:flex;gap:8px}
+button{font:inherit;border:0;border-radius:10px;padding:12px 14px;background:var(--ink);color:var(--inkt);font-weight:600;min-height:44px}
+button.g{background:transparent;color:var(--fg);border:1px solid var(--line)}
+button.sm{padding:8px 12px;min-height:40px}
+.btns button{flex:1}
+.p{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.p .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--useb);color:var(--use)}
+.tag.w{background:var(--warnb);color:var(--warn)}.tag.b{background:var(--badb);color:var(--bad)}
+.rec{margin:6px 0 10px;font-size:14px}.rec b{color:var(--ok)}.rec .x{color:var(--warn)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tb{border-radius:10px;padding:8px;border:1px solid var(--line);min-height:82px;text-align:left;display:block;width:100%;color:var(--fg);font-weight:400}
+.tb .n{font-weight:800;font-size:18px}.tb .c{font-size:12px;color:var(--mut)}.tb .i{font-size:13px;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.s0{background:var(--okb);border-color:var(--ok)}.s1{background:var(--useb);border-color:var(--use)}.s2{background:var(--warnb);border-color:var(--warn)}.s3{background:var(--badb);border-color:var(--bad)}
+.bar{height:4px;border-radius:2px;background:rgba(127,127,127,.25);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:currentColor}
+.lg{font-size:12px;color:var(--mut);margin:6px 0}
+nav{position:fixed;left:0;right:0;bottom:var(--bb,0px);display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+nav button{flex:1;background:transparent;color:var(--mut);border-radius:0;min-height:54px}
+nav button.on{color:var(--fg);box-shadow:inset 0 3px 0 var(--fg)}
+#sh{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none;align-items:flex-end}
+#sh.on{display:flex}
+#sc{background:var(--bg);width:100%;max-height:85%;overflow:auto;border-radius:16px 16px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px) + var(--bb,0px));max-width:720px;margin:0 auto}
+#sc h3{margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.opt{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:8px;background:var(--card);color:var(--fg);border:1px solid var(--line);text-align:left}
+.opt.r{border-color:var(--ok);border-width:2px}
+.empty{color:var(--mut);font-size:14px;padding:8px 0}
+.row3{display:flex;gap:8px}.row3>*{flex:1;min-width:0}.row3 label{margin-top:6px}#toast{position:fixed;left:50%;bottom:calc(84px + var(--bb,0px));transform:translateX(-50%);background:var(--ink);color:var(--inkt);padding:10px 16px;border-radius:99px;z-index:30;display:none}
+.s4{background:#ece3f7;border-color:#7a4fb5;color:#23201b}@media (prefers-color-scheme:dark){.s4{background:#2f2342;border-color:#a98be0;color:#efe9db}}
+.chips{display:flex;flex-wrap:wrap;gap:5px;flex:1}.chip{min-width:38px;min-height:38px;padding:0 6px;border-radius:8px;border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--fg)}.zr{display:flex;gap:8px;align-items:flex-start;margin-top:6px}.zl{width:22px;font-size:12px;color:var(--mut);padding-top:10px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}.cw{text-align:center;font-size:12px;color:var(--mut)}.cd{min-width:0;min-height:58px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:400}.cd b{font-size:15px}.cd.pt{opacity:.55}.cd.td{border:2px solid var(--fg)}.cd.sl{background:var(--useb);border-color:var(--use)}.cb{font-size:11px;background:var(--warnb);color:var(--warn);border-radius:99px;padding:0 6px;font-weight:700}.cp{font-size:10px;color:var(--mut)}
+</style></head><body>
+<header><div><div class="clock" id="clk">--:--</div><button id="snd" class="g sm" onclick="toggleSnd()"></button></div><div class="sum" id="sum"></div></header>
+<main id="m"></main>
+<div id="toast"></div><nav><button id="n0" class="on" onclick="goTab(0)">櫃檯</button><button id="n1" onclick="goTab(1)">桌位</button><button id="n2" onclick="goTab(2)">茶水</button><button id="n3" onclick="goTab(3)">預估</button></nav>
+<div id="sh" onclick="if(event.target==this)closeSheet()"><div id="sc"></div></div>
+<script>
+// ===== Google 試算表連線（Apps Script）＋ 姓名密碼登入 =====
+/* ★ 部署 Apps Script 後，把網頁應用程式網址貼在這裡（https://script.google.com/macros/s/…/exec） */
+const API = 'https://script.google.com/macros/s/AKfycbzdBSXGwQTwaRZZJwKzIDnPjd04gw8j4M5nV4D0ci9N92Jnpqk6nn84FlzSPc5g85A1SA/exec';
+const POLL = 5000;                    // 每 5 秒向試算表確認一次有沒有新資料
+const g_ = id => document.getElementById(id);
+let CFG = {name: '', pin: '', role: ''};
+try { CFG = JSON.parse(localStorage.getItem('seatcfg')) || CFG } catch (e) {}
+let _okAuth; const authReady = new Promise(r => _okAuth = r);
+async function api(body) {
+  if (!/^https:\/\/script\.google\.com\//.test(API)) throw Object.assign(new Error('尚未設定 API 網址：請在 index.html 最上方貼上 Apps Script 網址'), {srv: true});
+  const r = await fetch(API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({...body, user: CFG.name, pin: CFG.pin})});
+  const j = await r.json();
+  if (!j.ok) { const e = new Error(j.err || '伺服器錯誤'); e.srv = true; e.auth = !!j.auth; throw e }
+  return j;
+}
+function loginView(msg) {
+  let o = g_('lgo');
+  if (!o) {
+    o = document.createElement('div'); o.id = 'lgo';
+    o.style.cssText = 'position:fixed;inset:0;z-index:100;background:var(--bg);color:var(--fg);display:flex;align-items:center;justify-content:center;padding:20px';
+    o.innerHTML = '<div style="width:100%;max-width:340px"><h2 style="margin:0 0 4px;font-size:24px">訂位候位系統</h2><p style="color:var(--mut);margin:0 0 16px">輸入姓名和密碼（由店長在試算表「人員」分頁設定）</p><label>姓名</label><input id="lgu" autocomplete="username" placeholder="例如 店長"><label>密碼</label><input id="lgp" type="password" autocomplete="current-password"><button id="lgb" style="width:100%;margin-top:16px" onclick="doLogin()">登入</button><div id="lge" style="color:var(--bad);margin-top:10px;font-size:14px;min-height:20px"></div></div>';
+    document.body.appendChild(o);
+    g_('lgp').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin() });
+  }
+  o.style.display = 'flex'; g_('lgu').value = CFG.name || ''; g_('lge').textContent = msg || '';
+}
+function loggedIn(u) {
+  CFG = {...CFG, name: u.name, role: u.role}; try { localStorage.setItem('seatcfg', JSON.stringify(CFG)) } catch (e) {}
+  window.__uname = u.name; const o = g_('lgo'); if (o) o.style.display = 'none'; _okAuth(u);
+}
+async function doLogin() {
+  const b = g_('lgb'), n = g_('lgu').value.trim(), p = g_('lgp').value.trim();
+  if (!n || !p) { g_('lge').textContent = '姓名和密碼都要填'; return }
+  b.disabled = true; g_('lge').textContent = '登入中…'; const old = CFG; CFG = {name: n, pin: p};
+  try { const j = await api({action: 'login'}); loggedIn(j.user) }
+  catch (e) { CFG = old; g_('lge').textContent = e.srv ? e.message : '網路不通，請檢查連線' }
+  b.disabled = false;
+}
+function doLogout() {
+  try { localStorage.removeItem('seatcfg'); localStorage.removeItem('dine'); localStorage.removeItem('seatq') } catch (e) {}
+  location.reload();
+}
+(async () => {
+  if (!CFG.name || !CFG.pin) { loginView(); return }
+  window.__uname = CFG.name;
+  try { const j = await api({action: 'login'}); loggedIn(j.user) }
+  catch (e) { if (e.auth || e.srv) loginView(e.message); else { _okAuth({name: CFG.name}); } }  // 沒網路時先用本機資料
+})();
+// 給主程式用的資料介面：存檔先排隊、合併成一次上傳；讀取用輪詢
+let OUTQ = {save: {}, del: {}}, _wait = [], _ft = 0, _ver = '', _pollT = 0, _onData = null, _onErr = null, _busy = false;
+try { const q = JSON.parse(localStorage.getItem('seatq') || 'null'); if (q) OUTQ = q } catch (e) {}
+const keepQ = () => { try { localStorage.setItem('seatq', JSON.stringify(OUTQ)) } catch (e) {} };
+function enqueue(kind, id, d) {
+  if (kind === 'save') { OUTQ.save[id] = d; delete OUTQ.del[id] } else { OUTQ.del[id] = 1; delete OUTQ.save[id] }
+  keepQ(); clearTimeout(_ft); _ft = setTimeout(flushQ, 300);
+  return new Promise((ok, no) => _wait.push({ok, no}));
+}
+async function flushQ() {
+  if (_busy) { _ft = setTimeout(flushQ, 500); return }
+  const items = Object.values(OUTQ.save), ids = Object.keys(OUTQ.del), w = _wait; _wait = [];
+  if (!items.length && !ids.length) { w.forEach(x => x.ok()); return }
+  _busy = true;
+  try {
+    if (items.length) await api({action: 'save', items});
+    if (ids.length) await api({action: 'del', ids});
+    items.forEach(p => { if (OUTQ.save[p.id] === p) delete OUTQ.save[p.id] }); ids.forEach(i => delete OUTQ.del[i]); keepQ();
+    w.forEach(x => x.ok()); _busy = false; poll(true);
+  } catch (e) {
+    _busy = false; w.forEach(x => x.no(e));
+    if (e.auth) loginView('姓名或密碼錯誤，請重新登入');
+    else setTimeout(flushQ, 15000);   // 網路不穩：資料留在這支手機，15 秒後自動重傳
+  }
+}
+async function poll(force) {
+  clearTimeout(_pollT);
+  if (!_onData) return;
+  if (document.visibilityState !== 'visible' && !force) { _pollT = setTimeout(poll, POLL); return }
+  try {
+    const j = await api({action: 'all', since: force ? '' : _ver});
+    if (!j.same) { _ver = j.v; _onData({docs: (j.data || []).map(x => ({data: () => x}))}) }
+    if (Object.keys(OUTQ.save).length || Object.keys(OUTQ.del).length) flushQ();
+  } catch (e) { if (e.auth) loginView('姓名或密碼錯誤，請重新登入'); if (_onErr) _onErr(e) }
+  _pollT = setTimeout(poll, POLL);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') poll(true) });
+window.claude = {use: async n => {
+  if (n !== 'db') return null;
+  await authReady;
+  return {collection: () => ({
+    doc: id => ({ set: d => enqueue('save', String(id), JSON.parse(JSON.stringify(d))), delete: () => enqueue('del', String(id)) }),
+    onSnapshot: (ok, err) => { _onData = ok; _onErr = err; poll(true) }
+  })};
+}};
+</script>
+<script>
+// Netlify 免費網站右下角會浮出「Powered by Netlify」，把按鈕整體往上推，避免被擋住
+if(/netlify\.app$/i.test(location.hostname))document.documentElement.style.setProperty('--bb','72px');
+// ===== 桌型設定（依你提供的數量，桌號對應為假設，可在此修改）=====
+const T=[];
+const add=(id,cap,max,zone)=>T.push({id:String(id),cap,max,zone});
+[1,2,3,4,5,6,7,8,9,21,24,27,16,17,20].forEach(i=>add(i,4,5,i<10?'B區':i>20?'C區':'A區')); // 4人桌，可變5人
+[19,22,23,25,26,28,29].forEach(i=>add(i,4,4,i>20?'C區':'A區')); // 4人桌
+add(18,5,5,'A區');add(10,6,7,'B區');add(11,6,7,'B區');add(12,8,10,'B區');
+['13','14','15'].forEach(i=>add(i,4,4,'窗台'));
+T.forEach(t=>{if(t.id==='13'||t.id==='14'||t.id==='15')t.win=1});
+const BUF=10,EARLY=30,MIN=60000,GRACE=15; // GRACE：訂位逾時幾分鐘後，預留桌自動釋出給候位
+const dur=n=>90; // 限時 90 分鐘（不分人數）
+let LOC={},P=[],view=0,DB=null,sync='連線中…';
+try{const s=JSON.parse(localStorage.getItem('dine')||'null');if(s)P=s.P}catch(e){}
+let _l=0;const newId=()=>{let v=Date.now()*10+Math.floor(Math.random()*10);if(v<=_l)v=_l+1;_l=v;return v};
+const save=(...ps)=>{try{localStorage.setItem('dine',JSON.stringify({P}))}catch(e){}
+  if(DB)ps.forEach(p=>{p.rev=Date.now();p.by=window.__uname||'';LOC[p.id]=p;DB.doc(String(p.id)).set(p).catch(e=>{sync='同步失敗';toast('同步失敗：'+(e&&(e.code||e.message)||'未知原因'));draw()})})};
+const NP=o=>{o.id=newId();P.push(o);save(o);return o};
+// 多人同步：每組客人一份文件，大家即時看到同一份資料
+(async()=>{try{const db=await claude.use('db');if(!db)return;DB=db.collection('parties');
+  DB.onSnapshot(s=>{const m=new Map();s.docs.forEach(d=>{const x=JSON.parse(JSON.stringify(d.data()));m.set(x.id,x)});
+    const cut=Date.now()-15000;for(const k in LOC){const l=LOC[k];if(l.rev<cut){delete LOC[k];continue}const x=m.get(l.id);if(!x||(x.rev||0)<=l.rev)m.set(l.id,l)}
+    P=[...m.values()];sync='已同步試算表';draw()},()=>{sync='同步失敗';draw()})}catch(e){}})();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hm=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const dstr=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const pax=p=>`${p.size}人`+(p.kids?`（小孩${p.kids}）`:'')+(p.chair?` 🪑${p.chair}`:'');
+const num=(id,label,val,min,extra='')=>`<div><label>${label}</label><input ${id?`id="${id}"`:''} type="number" inputmode="numeric" min="${min}" max="120" value="${val}" ${extra}></div>`;
+const rn=(id,min)=>Math.max(min,Math.min(120,parseInt($(id).value)||min));
+const holdIds=p=>p.holds||(p.hold?[p.hold]:[]);
+const MAXT=Math.max(...T.map(t=>t.max));
+const opt=(a,b,d)=>{let s='';for(let i=a;i<=Math.max(b,d);i++)s+=`<option ${i==d?'selected':''}>${i}</option>`;return s};
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)};
+let askFn=null;const ask=(m,f)=>{askFn=f;openSheet(`<h3>${m}</h3><div class="row"><button class="g" onclick="closeSheet()">返回</button><button onclick="closeSheet();askFn()">確定</button></div>`)};
+const TEA=[2,5],fired={},TEAURL=location.href.split('#')[0]+'#tea';
+const seatOf=id=>P.find(p=>p.status==='seated'&&(p.tables?p.tables.includes(id):p.table===id));
+const fit=n=>T.filter(t=>n<=t.max);
+const score=(t,n)=>(n<=t.cap?t.cap-n+(t.max>t.cap?0.3:0):1)+(t.cap>=6&&n<=3?6:0)+(t.win&&n>=3?0.5:0)+ZW[t.zone];
+// 依實際離席紀錄學習用餐時間（上限為限時 90 分）
+// 時段分類：平日／假日 × 午餐（14:00 前）／下午
+const SEGS=['平日午餐','平日下午','假日午餐','假日下午'];
+const SEG=t=>{const d=new Date(t),w=d.getDay();return (w===0||w===6?'假日':'平日')+(d.getHours()<14?'午餐':'下午')};
+const qtl=(arr,q)=>{const a=[...arr].sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.floor(a.length*q))]};
+let _est=null;
+function estTable(){if(_est)return _est;const bk=x=>x<=2?0:x<=4?1:2;
+  const a=P.filter(p=>!p.demo&&p.leftAt&&p.start&&p.leftAt>p.start).map(p=>({b:bk(p.size),s:SEG(p.start),m:(p.leftAt-p.start)/MIN,t:p.leftAt})).filter(x=>x.m>=15&&x.m<=180).sort((x,y)=>y.t-x.t);
+  const med=l=>l.length<5?null:qtl(l.slice(0,30).map(x=>x.m),.5);
+  const cl=r=>Math.round(Math.min(90,Math.max(30,r)));
+  const all=med(a),v=[0,1,2].map(i=>cl(med(a.filter(x=>x.b===i))||all||90));
+  // 同時段資料夠（每種人數至少 5 組）就用該時段的用餐時間，否則用全部資料
+  const seg={};SEGS.forEach(k=>{const l=a.filter(x=>x.s===k);seg[k]={n:l.length,v:[0,1,2].map(i=>{const r=med(l.filter(x=>x.b===i));return r?cl(r):null})}});
+  // 報時校正：比較「加入候位時的推算」與「實際等候」，取最近 20 組
+  const w=P.filter(p=>!p.demo&&p.type==='wait'&&p.start&&p.arrived&&p.qraw>=5).map(p=>({act:(p.start-p.arrived)/MIN,raw:p.qraw,q:p.quote||0,t:p.start})).sort((x,y)=>y.t-x.t).slice(0,20);
+  const rs=w.map(x=>x.act/x.raw),ok=w.length>=5,lim=k=>Math.min(1.4,Math.max(0.7,k));
+  const K=ok?lim(qtl(rs,.5)):1,KL=ok?lim(qtl(rs,.25)):1,KH=ok?lim(qtl(rs,.75)):1;
+  const mae=ok?Math.round(w.reduce((s,x)=>s+Math.abs(x.act-x.q),0)/w.length):null;
+  return _est={v,n:Math.min(a.length,30),bk,seg,K,KL,KH,wn:w.length,mae}}
+const est=(n,t)=>{const E=estTable(),i=E.bk(n),s=E.seg[SEG(t||Date.now())];return (s&&s.v[i])||E.v[i]};
+const expEnd=(p,now)=>now>=p.end?now+5*MIN:Math.min(p.end,Math.max(p.start+est(p.size,p.start)*MIN,now+3*MIN));
+const ZW={'B區':0,'C區':2.5,'A區':5,'窗台':7.5};
+const nextNo=()=>{const d=dstr(Date.now());return P.reduce((m,p)=>p.no&&p.arrived&&dstr(p.arrived)===d?Math.max(m,p.no):m,0)+1};
+const avail=(t,now,L)=>{const s=seatOf(t.id);if(!s)return now;return Math.max(now,(L?expEnd(s,now):s.end)+BUF*MIN)};
+const blocked=(t,p,now)=>P.some(r=>r.id!==p.id&&holdIds(r).includes(t.id)&&(r.status==='waiting'||(r.status==='booked'&&r.time>now-GRACE*MIN&&r.time-EARLY*MIN<now+(dur(p.size)+BUF)*MIN)));
+const holdsOf=tid=>P.filter(p=>holdIds(p).includes(tid)&&(p.status==='waiting'||(p.status==='booked'&&p.time>Date.now()-GRACE*MIN))).sort((a,b)=>a.time-b.time);
+const eodMs=()=>{const d=new Date();d.setHours(24,0,0,0);return d.getTime()};
+// 預訂保護：加入這組後，窗口內的訂位仍都排得到桌
+function safe(t,p,now){
+  const hold=now+(dur(p.size)+BUF)*MIN;
+  const rs=P.filter(x=>x.type==='res'&&x.status==='booked'&&x.time>now-GRACE*MIN&&x.time-EARLY*MIN<hold).sort((a,b)=>a.time-b.time);
+  const used=new Set([t.id]),ht=new Set(rs.flatMap(holdIds));
+  for(const r of rs){
+    const need=Math.max(r.time-EARLY*MIN,now),hs=holdIds(r).map(x=>T.find(y=>y.id===x)).filter(x=>x&&!used.has(x.id)&&avail(x,now)<=need);
+    if(hs.length){hs.forEach(x=>used.add(x.id));continue}if(r.size>MAXT)continue;
+    const c=fit(r.size).filter(u=>!used.has(u.id)&&!ht.has(u.id)&&avail(u,now)<=need).sort((a,b)=>score(a,r.size)-score(b,r.size))[0];
+    if(!c)return false;used.add(c.id);
+  }
+  return true;
+}
+function recs(p,now){
+  const sc=t=>score(t,p.size)-(holdIds(p).includes(t.id)?100:0);
+  const free=fit(p.size).filter(t=>!seatOf(t.id)&&!blocked(t,p,now)).sort((a,b)=>sc(a)-sc(b));
+  return free.map(t=>({t,ok:p.type==='res'||safe(t,p,now)}));
+}
+// 候位預估：依序模擬排隊客人，考慮用餐結束時間、整理時間、已預留的桌子、分桌
+function etaAll(now,extra){
+  const free={};T.forEach(t=>{free[t.id]=avail(t,now,1)});
+  const q=P.filter(p=>p.status==='waiting').sort((a,b)=>(a.type==='res'?0:1)-(b.type==='res'?0:1)||(a.type==='res'?a.time-b.time:a.arrived-b.arrived));
+  if(extra)q.push(extra);
+  const out={};
+  q.forEach((p,i)=>{
+    const d=(est(p.size)+BUF)*MIN;let best=null;
+    if(p.size>MAXT){const tryT=arr=>{const a=[...arr].sort((x,y)=>free[x.id]-free[y.id]);let sum=0,tm=now;const o=[];for(const t of a){o.push(t);sum+=t.cap;tm=Math.max(tm,free[t.id]);if(sum>=p.size)break}return sum>=p.size?{start:tm,ts:o}:null};best=tryT(T.filter(t=>!t.win))||tryT(T)}
+    else fit(p.size).forEach(t=>{let st=Math.max(free[t.id],now);
+      const hs=P.filter(r=>r.id!==p.id&&r.status==='booked'&&r.time>now-GRACE*MIN&&holdIds(r).includes(t.id)).sort((a,b)=>a.time-b.time);
+      for(const r of hs){const re=r.time+(dur(r.size)+BUF)*MIN;if(st<re&&st+d>r.time-EARLY*MIN)st=re}
+      if(!best||st<best.start||(st===best.start&&score(t,p.size)<score(best.ts[0],p.size)))best={start:st,ts:[t]}});
+    if(!best){out[p.id]=null;return}
+    best.ts.forEach(t=>{free[t.id]=best.start+d});
+    const raw=Math.max(0,(best.start-now)/MIN),K=estTable().K,m=best.start<=now?0:Math.ceil((raw*K+5)/5)*5;
+    out[p.id]={min:m,raw,at:now+m*MIN,ahead:i,start:best.start,ts:best.ts.map(t=>t.id)}});
+  return out}
+function quoteBar(now){const rows=[2,4,6].map(n=>{const e=etaAll(now,{id:-1,type:'wait',size:n,arrived:now})[-1];return {n,e}});
+  if(rows.every(r=>r.e&&r.e.min===0))return'';
+  return `<div class="p" style="border:2px solid var(--warn)"><div class="t"><span>目前客滿，新客人報時</span></div><div class="rec">${rows.map(r=>`${r.n} 人：<b>${r.e?(r.e.min?'約 '+r.e.min+' 分':'可入座'):'需安排'}</b>`).join('　')}</div></div>`}
+function etaSheet(o){const e=etaAll(Date.now())[o.id],E=estTable();
+  const rg=e&&e.min&&E.wn>=5?`<p class="lg">依最近 ${E.wn} 組實際等候，多數落在 <b>${Math.max(5,Math.floor(e.raw*E.KL/5)*5)}–${Math.ceil((e.raw*E.KH+5)/5)*5} 分</b></p>`:'';
+  openSheet(`<h3>${o.no?'候位 '+o.no+' 號':'已加入候位'}：${esc(o.name)}・${pax(o)}</h3><div style="font-size:44px;font-weight:800;margin:6px 0">${e?(e.min?'約 '+e.min+' 分':'可立即入座'):'需手動安排'}</div>${rg}<p>前面還有 ${e?e.ahead:0} 組。${e&&e.min?'預計 '+hm(e.at)+' 左右入座，可以這樣告知客人。':''}</p><button style="width:100%" onclick="closeSheet()">知道了</button>`)}
+function eta(p,now){
+  const a=fit(p.size).map(t=>avail(t,now));
+  if(!a.length)return null;
+  return Math.ceil((Math.min(...a)-now)/MIN)+5;
+}
+// ===== 動作 =====
+function unarrive(id){const p=P.find(x=>x.id===id);if(!p||p.status!=='waiting')return;p.status='booked';p.arrived=0;save(p);draw();toast('已取消到店，回到今日訂位')}
+function arrive(id){const p=P.find(x=>x.id===id);p.status='waiting';p.arrived=Date.now();save(p);draw()}
+function cancelP(id){const p0=P.find(x=>x.id===id),late=p0&&p0.status==='booked'&&Date.now()-p0.time>GRACE*MIN;
+  ask(late?'確定標記「未到」並取消？':'確定取消這組？',()=>{const p=P.find(x=>x.id===id);if(late)p.noShow=1;else if(p.type==='wait'&&p.status==='waiting')p.walked=1;p.status='done';p.doneAt=Date.now();save(p);draw()})}
+function seatP(id,tid){const rest=OFFER.filter(x=>x!==tid);OFFER=[];const p=P.find(x=>x.id===id),n=Date.now();if(seatOf(tid)){closeSheet();toast(tid+' 號桌已有客人');return}p.status='seated';p.table=tid;p.tables=[tid];p.start=n;p.end=n+dur(p.size)*MIN;p.tea=0;p.teaT=[tid];save(p);closeSheet();draw();toast(`已入座 ${tid} 號桌，已通知茶水區送茶`);if(rest.length)setTimeout(()=>offerSeat(rest),400)}
+function leaveP(id){const p=P.find(x=>x.id===id),ts=(p.tables&&p.tables.length?p.tables:[p.table]);p.status='done';p.leftAt=Date.now();save(p);closeSheet();draw();offerSeat(ts)}
+// ===== 自動帶位：桌子空出時，直接建議下一組 =====
+// 優先順序沿用「候位預估」的排程，所以帶位結果和報給客人的時間一致；排程外再依排隊順序找人數合適、不會壓到訂位的客人
+let OFFER=[];
+const qOrd=(a,b)=>(a.type==='res'?0:1)-(b.type==='res'?0:1)||(a.type==='res'?a.time-b.time:a.arrived-b.arrived);
+const lbl=p=>`${p.type==='wait'&&p.no?'候位 '+p.no+' 號　':''}${esc(p.name)}・${pax(p)}${p.type==='res'?'（訂位）':''}`;
+function pickFor(tid,now){const t=T.find(x=>x.id===tid);if(!t||seatOf(tid))return [];
+  const E=etaAll(now),q=P.filter(p=>p.status==='waiting').sort(qOrd);
+  const plan=q.filter(p=>{const e=E[p.id];return e&&e.min===0&&e.ts.includes(tid)});
+  const waste=p=>t.cap>=6&&p.size<=3?1:0;
+  const ok=q.filter(p=>!plan.includes(p)&&p.size<=t.max&&!blocked(t,p,now)&&(p.type==='res'||safe(t,p,now))).sort((a,b)=>waste(a)-waste(b));
+  return [...plan,...ok].slice(0,4)}
+function offerSeat(tids){const now=Date.now(),used=new Set(),left=[];let h='';
+  tids.forEach(tid=>{const c=pickFor(tid,now).filter(p=>!used.has(p.id));if(!c.length)return;used.add(c[0].id);left.push(tid);const t=T.find(x=>x.id===tid);
+    h+=`<div class="p" style="border:2px solid var(--ok)"><div style="font-size:30px;font-weight:800">${tid} 號桌空出</div><div class="lg">${t.zone}・${t.cap}${t.max>t.cap?'~'+t.max:''}人</div>`+c.map((p,i)=>`<button class="opt ${i?'':'r'}" onclick="${p.size>t.max?`OFFER=[];autoSeat(${p.id})`:`seatP(${p.id},'${tid}')`}"><span>${lbl(p)}<br><small>已等 ${Math.max(0,Math.floor((now-p.arrived)/MIN))} 分${p.size>t.max?'・需分桌':''}</small></span><span class="tag ${i?'w':''}">${i?'其他':'建議帶位'}</span></button>`).join('')+'</div>'});
+  if(!h)return;OFFER=left;openSheet('<h3>自動帶位建議</h3><p class="lg">整理好桌面後，點選客人即入座並通知茶水區。</p>'+h+'<button class="g" style="width:100%" onclick="closeSheet()">先不帶位</button>');
+  try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
+// 訂位逾時：預留桌自動釋出給候位，並提示帶位
+function relWatch(now){const a=P.filter(p=>p.type==='res'&&p.status==='booked'&&holdIds(p).length&&now-p.time>GRACE*MIN&&now-p.time<GRACE*MIN+5*MIN&&!fired['rel_'+p.id]);if(!a.length)return;
+  a.forEach(p=>fired['rel_'+p.id]=1);const ts=[...new Set(a.flatMap(holdIds))].filter(x=>!seatOf(x));
+  toast(`${a[0].name} 逾時 ${GRACE} 分未到，預留的 ${holdIds(a[0]).join('、')} 號桌已釋出`);
+  if(ts.length&&P.some(p=>p.status==='waiting')&&$('sh').className!=='on'){ring();offerSeat(ts)}}
+function leaveTbl(id,tid){const p=P.find(x=>x.id===id),ts=(p.tables||[p.table]).filter(x=>x!==tid);
+  if(!ts.length){leaveP(id);return}
+  p.tables=ts;p.table=ts.join('、');if(p.tea===0){const l=teaT(p).filter(x=>x!==tid);p.teaT=l;if(!l.length)p.tea=1}
+  save(p);closeSheet();draw();toast(tid+' 號桌已離席，剩 '+p.table+' 號桌');offerSeat([tid])}
+function extend(id){const p=P.find(x=>x.id===id);p.end+=15*MIN;save(p);closeSheet();draw()}
+function teaSheet(id){const p=P.find(x=>x.id===id);openSheet(`<h3>送茶點</h3><div style="font-size:48px;font-weight:800;margin:4px 0">${p.table} 號桌</div><p>${esc(p.name)}・${pax(p)}${p.chair?'<br>記得帶兒童椅 '+p.chair+' 張':''}</p><div class="row"><button onclick="teaDone(${id})">已送茶</button><button class="g" onclick="closeSheet()">稍後</button></div>`)}
+let lastTea=0;
+const teaT=p=>p.teaT||(p.tables&&p.tables.length?p.tables:[p.table]);
+function teaDone(id,tid){if(Date.now()-lastTea<1500)return;const p=P.find(x=>x.id===id);if(!p||p.tea!==0)return;lastTea=Date.now();
+  const left=teaT(p).filter(x=>x!==tid);p.teaT=left;if(!left.length){p.tea=1;p.teaAt=Date.now()}save(p);closeSheet();draw();toast(tid+' 號桌已送茶')}
+const pend=()=>P.filter(p=>p.status==='seated'&&p.tea===0).flatMap(p=>teaT(p).map(tid=>({p,tid}))).sort((x,y)=>x.p.start-y.p.start);
+const multi=p=>p.tables&&p.tables.length>1?'（併桌）':'';
+function teaBar(now){const a=pend();if(!a.length)return'';
+  return '<h2 style="margin-top:0">待送茶點</h2>'+a.map(({p,tid})=>{const m=Math.floor((now-p.start)/MIN),c=m>=TEA[1]?'b':m>=TEA[0]?'w':'';return `<div class="p" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="font-size:20px">${tid} 號桌</b> <span class="tag ${c}">已等 ${m} 分${m>=TEA[0]?'，請催茶水':''}</span><div class="lg" style="margin:0">${esc(p.name)}・${pax(p)}${multi(p)}</div></div><button class="g sm" onclick="teaDone(${p.id},'${tid}')">代按已送</button></div>`}).join('')}
+function teaPage(now){const a=pend();let h=`<h2 style="margin-top:0">茶水區　待送茶點（${a.length}）</h2>`;
+  if(!a.length)h+='<div class="empty" style="font-size:18px">目前沒有需要送茶的桌子。新入座的桌號會自動出現在這裡。</div>';
+  a.forEach(({p,tid})=>{const m=Math.floor((now-p.start)/MIN),c=m>=TEA[1]?'s3':m>=TEA[0]?'s2':'s1';
+    h+=`<div class="p ${c}" style="padding:16px"><div style="font-size:56px;font-weight:800;line-height:1.1">${tid} 號桌</div><div style="font-size:18px;margin:6px 0">${esc(p.name)}・${pax(p)}${multi(p)}${p.chair?'，帶兒童椅 '+p.chair+' 張':''}</div><div style="font-size:14px">入座 ${hm(p.start)}，已等 ${m} 分${m>=TEA[0]?'，請盡快送茶':''}</div><button style="width:100%;margin-top:10px;min-height:56px;font-size:18px" onclick="teaDone(${p.id},'${tid}')">已送茶</button></div>`});
+  return h}
+let AC=null,SND=true;try{SND=localStorage.getItem('snd')!=='0'}catch(e){}
+function unlock(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+addEventListener('pointerdown',unlock);
+const sndTxt=()=>{$('snd').textContent=SND?'🔔 鈴聲開':'🔕 靜音'};
+function toggleSnd(){SND=!SND;try{localStorage.setItem('snd',SND?'1':'0')}catch(e){}unlock();sndTxt();if(SND)ring()}
+function ring(){if(!SND)return;try{navigator.vibrate&&navigator.vibrate([300,100,300,100,300])}catch(e){}unlock();if(!AC)return;
+  try{const t=AC.currentTime;[0,.35,.7].forEach((d,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=i==1?1040:880;
+  g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.4,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.3);
+  o.connect(g);g.connect(AC.destination);o.start(t+d);o.stop(t+d+.32)})}catch(e){}}
+// 超過 2 分鐘還沒送茶：每 5 秒響鈴，直到按下「已送茶」
+function teaWatch(now){const od=pend().filter(({p})=>{const m=(now-p.start)/MIN;return m>=TEA[0]&&m<120});if(!od.length)return;ring();
+  if(view===2)return;const {p,tid}=od[0],lv=(now-p.start)/MIN>=TEA[1]?2:1,k=p.id+'_'+tid+'_'+lv;if(fired[k])return;fired[k]=1;toast(`⚠ ${tid} 號桌超過 ${TEA[lv-1]} 分鐘未送茶`)}
+function freeSheet(tid){const t=T.find(x=>x.id===tid);
+  const w=P.filter(p=>p.status==='waiting'&&p.size<=t.max).sort((a,b)=>(a.type==='res'?0:1)-(b.type==='res'?0:1)||a.arrived-b.arrived);
+  let h=`<h3>${tid} 號桌入座（${t.cap}${t.max>t.cap?'~'+t.max:''}人）</h3>`;
+  h+=`<button class="g" style="width:100%;margin-bottom:6px" onclick="resSheet('${tid}')">預留這桌給訂位</button>`;h+=w.length?'<label>等候中的客人（點選即入座）</label>'+w.map(p=>`<button class="opt" onclick="seatP(${p.id},'${tid}')"><span>${esc(p.name)}・${pax(p)}</span><span class="tag ${p.type==='res'?'':'w'}">${p.type==='res'?'訂位':'候位'}</span></button>`).join(''):'<div class="empty">沒有符合人數的等候客人。</div>';
+  h+=`<label>現場客人直接入座</label><div class="row3">${num('fa','大人',2,1)}${num('fk','小孩',0,0)}${num('fc','兒童椅',0,0)}</div><input id="fn" placeholder="稱呼（可不填）" style="margin-top:8px"><div class="row" style="margin-top:12px"><button class="g" onclick="closeSheet()">關閉</button><button onclick="walkIn('${tid}')">直接入座</button></div>`;openSheet(h)}
+function walkIn(tid){const t=T.find(x=>x.id===tid),ad=rn('fa',1),kids=rn('fk',0),chair=rn('fc',0),size=ad+kids;
+  if(size>t.max){toast('人數超過這張桌子的上限');return}
+  const p=NP({type:'wait',name:$('fn').value.trim()||'現場客人',size,adults:ad,kids,chair,time:0,status:'waiting',arrived:Date.now()});seatP(p.id,tid)}
+function linkSheet(){openSheet(`<h3>茶水區連結</h3><p class="lg">傳給茶水區的手機，用員工姓名密碼登入後，開啟後只顯示待送茶的桌號。</p><input id="lk" readonly value="${TEAURL}" onclick="this.select()"><div class="row" style="margin-top:12px"><button class="g" onclick="closeSheet()">關閉</button><button onclick="copyLk()">複製連結</button></div>`)}
+function copyLk(){$('lk').select();try{navigator.clipboard.writeText(TEAURL).then(()=>toast('已複製'),()=>toast('請長按連結複製'))}catch(e){toast('請長按連結複製')}}
+function holdSheet(tid){const hs=holdsOf(tid);let h=`<h3>${tid} 號桌　已預留</h3>`;
+  hs.forEach(p=>{h+=`<div class="p"><div class="t"><span>${dstr(p.time)===dstr(Date.now())?'':dstr(p.time).slice(5)+' '}${hm(p.time)}　${esc(p.name)}・${pax(p)}</span></div><div class="row" style="margin-top:8px"><button onclick="holdSeat(${p.id},'${tid}')">客人到了，入座</button><button class="g" onclick="unhold(${p.id},'${tid}')">取消預留</button></div></div>`});
+  h+=`<div class="row"><button class="g" onclick="freeSheet('${tid}')">其他客人入座</button><button class="g" onclick="resSheet('${tid}')">再預留</button></div><button class="g" style="width:100%;margin-top:8px" onclick="closeSheet()">關閉</button>`;openSheet(h)}
+function holdSeat(id,tid){const p=P.find(x=>x.id===id);if(p.status==='booked'){p.status='waiting';p.arrived=Date.now()}const hs=holdIds(p);if(hs.length>1)seatMulti(id,hs);else seatP(id,tid)}
+function unhold(id,tid){const p=P.find(x=>x.id===id);p.holds=holdIds(p).filter(x=>x!==tid);p.hold='';save(p);closeSheet();draw();toast('已取消預留')}
+function clash(tid,time,size,ex){return P.find(r=>r.id!==ex&&r.hold===tid&&(r.status==='booked'||r.status==='waiting')&&Math.abs(r.time-time)<(dur(size)+BUF)*MIN)}
+function resSheet(tid){const t=T.find(x=>x.id===tid),d=new Date();d.setMinutes(Math.ceil(d.getMinutes()/30)*30,0,0);
+  const tm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const bs=P.filter(p=>p.status==='booked'&&p.type==='res'&&p.size<=t.max&&!holdIds(p).includes(tid)).sort((a,b)=>a.time-b.time);
+  let h=`<h3>預留 ${tid} 號桌（${t.cap}${t.max>t.cap?'~'+t.max:''}人）</h3>`;
+  if(bs.length)h+='<label>已登記的訂位（點選預留）</label>'+bs.map(p=>`<button class="opt" onclick="setHold(${p.id},'${tid}')"><span>${dstr(p.time).slice(5)} ${hm(p.time)}　${esc(p.name)}・${pax(p)}</span><span class="tag">${holdIds(p).length?'已預留 '+holdIds(p).join('、')+' 號':'未預留'}</span></button>`).join('');
+  h+=`<label>新增訂位並預留</label><input id="fn" placeholder="稱呼"><div class="row3">${num('fa','大人',2,1)}${num('fk','小孩',0,0)}${num('fc','兒童椅',0,0)}</div><div class="row3" style="margin-top:6px"><input id="fd" type="date" value="${dstr(Date.now())}"><input id="ft" type="time" min="${hhmm(OPEN)}" max="${hhmm(LAST)}" value="${tm}"></div><div class="row" style="margin-top:12px"><button class="g" onclick="closeSheet()">取消</button><button onclick="newHold('${tid}')">儲存並預留</button></div>`;openSheet(h)}
+function setHold(id,tid){const p=P.find(x=>x.id===id),c=clash(tid,p.time,p.size,id);if(c){toast(`${tid} 號桌該時段已預留給 ${c.name}`);return}p.holds=[...new Set([...holdIds(p),tid])];p.hold='';save(p);closeSheet();draw();toast(`已預留 ${tid} 號桌給 ${p.name}`)}
+function newHold(tid){const t=T.find(x=>x.id===tid),ad=rn('fa',1),kids=rn('fk',0),chair=rn('fc',0),size=ad+kids;
+  if(size>t.max){toast('人數超過這張桌子的上限');return}
+  if(!$('fd').value||!$('ft').value){toast('請選擇日期與時間');return}
+  const[hh,mm]=$('ft').value.split(':'),[y,mo,da]=$('fd').value.split('-'),time=new Date(+y,mo-1,+da,+hh,+mm,0,0).getTime(),c=clash(tid,time,size,0);if(badHours(time)){toast(hoursMsg());return}
+  if(c){toast(`${tid} 號桌該時段已預留給 ${c.name}`);return}
+  const name=$('fn').value.trim()||'客人';NP({type:'res',name,size,adults:ad,kids,chair,time,status:'booked',holds:[tid]});closeSheet();draw();toast(`已預留 ${tid} 號桌給 ${name}`)}
+function seatMulti(id,ids){const p=P.find(x=>x.id===id),n=Date.now();ids=[...ids].sort((a,b)=>a-b);
+  if(ids.some(x=>seatOf(x))){toast('有桌子已被使用');return}
+  p.status='seated';p.tables=ids;p.table=ids.join('、');p.start=n;p.end=n+dur(p.size)*MIN;p.tea=0;p.teaT=[...ids];save(p);closeSheet();draw();toast(`已入座 ${p.table} 號桌，已通知茶水區送茶`)}
+let SPL={id:0,mode:'seat',sel:[]};
+function autoSplit(p,now,mode){const all=T.filter(t=>mode==='hold'?!clash(t.id,p.time,p.size,p.id):(!seatOf(t.id)&&!blocked(t,p,now)));const solve=free=>{
+  const pick=(arr,key)=>{const a=[...arr].sort((x,y)=>y[key]-x[key]||ZW[x.zone]-ZW[y.zone]);let s=0;const o=[];for(const t of a){if(s>=p.size)break;o.push(t);s+=t[key]}return s>=p.size?o:null};
+  let best=null;for(const key of['cap','max'])for(const z of[...['B區','C區','A區','窗台'].filter(z=>free.some(t=>t.zone===z)),'*']){const o=pick(z==='*'?free:free.filter(t=>t.zone===z),key);if(o&&(!best||o.length<best.length))best=o}
+  return best};return solve(all.filter(t=>!t.win))||solve(all)}
+function splitOpen(id,mode){const p=P.find(x=>x.id===id),a=autoSplit(p,Date.now(),mode);SPL={id,mode,sel:a?a.map(t=>t.id):[]};splitSheet()}
+function splitSheet(){const p=P.find(x=>x.id===SPL.id),mode=SPL.mode,now=Date.now(),st=$('sh').className==='on'?$('sc').scrollTop:0;
+  const av=T.filter(t=>mode==='hold'?!clash(t.id,p.time,p.size,p.id):(!seatOf(t.id)&&(!blocked(t,p,now)||holdIds(p).includes(t.id))));
+  const sel=new Set(SPL.sel);let cap=0,mx=0;sel.forEach(x=>{const t=T.find(y=>y.id===x);cap+=t.cap;mx+=t.max});
+  let h=`<h3>${esc(p.name)}・${p.size}人　${mode==='hold'?'預留':'入座'}分桌</h3><p class="lg">點選多張桌子。已選 ${sel.size} 張：一般座位 ${cap} 人、最多 ${mx} 人（需要 ${p.size} 人）</p>`;
+  ['B區','A區','C區','窗台'].forEach(z=>{const ts=av.filter(t=>t.zone===z);if(!ts.length)return;h+=`<label>${z}</label><div class="grid">`+ts.map(t=>`<button class="tb ${sel.has(t.id)?'s1':'s0'}" style="min-height:56px;text-align:center" onclick="togSplit('${t.id}')"><div class="n">${t.id}</div><div class="c">${t.cap}${t.max>t.cap?'~'+t.max:''}人</div></button>`).join('')+'</div>'});
+  h+=`<div class="row" style="margin-top:12px"><button class="g" onclick="splitAuto()">自動建議</button><button onclick="splitGo()" ${sel.size?'':'disabled style="opacity:.4"'}>確認${mode==='hold'?'預留':'入座'}</button></div><button class="g" style="width:100%;margin-top:8px" onclick="closeSheet()">取消</button>`;
+  openSheet(h);$('sc').scrollTop=st}
+function togSplit(tid){const i=SPL.sel.indexOf(tid);if(i<0)SPL.sel.push(tid);else SPL.sel.splice(i,1);splitSheet()}
+function splitAuto(){const p=P.find(x=>x.id===SPL.id),a=autoSplit(p,Date.now(),SPL.mode);if(!a){toast('空桌不夠，請手動選桌');return}SPL.sel=a.map(t=>t.id);splitSheet()}
+function splitGo(){const p=P.find(x=>x.id===SPL.id);let mx=0;SPL.sel.forEach(x=>mx+=T.find(y=>y.id===x).max);
+  if(mx<p.size){toast(`座位不足：最多 ${mx} 人，需要 ${p.size} 人`);return}
+  if(SPL.mode==='hold'){p.holds=[...SPL.sel];p.hold='';save(p);closeSheet();draw();toast('已預留 '+SPL.sel.join('、')+' 號桌')}else seatMulti(p.id,SPL.sel)}
+function assignSheet(id){const p=P.find(x=>x.id===id);if(p.size>MAXT){splitOpen(id,'hold');return}
+  const busy=t=>{const s=seatOf(t.id);return s&&s.end+BUF*MIN>p.time-EARLY*MIN?s:null};
+  const c=fit(p.size).filter(t=>!clash(t.id,p.time,p.size,id)).sort((a,b)=>(busy(a)?1:0)-(busy(b)?1:0)||score(a,p.size)-score(b,p.size)).slice(0,8);
+  let h=`<h3>${hm(p.time)} ${esc(p.name)}・${pax(p)}　安排座位</h3>`;
+  h+=c.length?c.map((t,i)=>`<button class="opt ${i==0&&!busy(t)?'r':''}" onclick="setHold(${id},'${t.id}')"><span><b>${t.id} 號桌</b>（${t.zone}，${t.cap}${t.max>t.cap?'~'+t.max:''}人）${busy(t)?'<br><small>用餐中，約 '+hm(busy(t).end)+' 結束</small>':''}</span><span class="tag ${busy(t)?'w':''}">${i==0&&!busy(t)?'推薦':'可預留'}</span></button>`).join(''):'<div class="empty">沒有適合的單桌。</div>';
+  h+=`<button class="g" style="width:100%;margin-bottom:8px" onclick="splitOpen(${id},'hold')">多桌（分桌）預留</button><button class="g" style="width:100%" onclick="closeSheet()">關閉</button>`;openSheet(h)}
+const remList=now=>P.filter(p=>p.status==='booked'&&p.type==='res'&&!holdIds(p).length&&p.time-now<=EARLY*MIN&&p.time-now>-15*MIN).sort((a,b)=>a.time-b.time);
+function remBar(now){const a=remList(now);if(!a.length)return'';return '<h2 style="margin-top:0">⏰ 請安排座位（30 分鐘內到）</h2>'+a.map(p=>`<div class="p" style="border:2px solid var(--warn)"><div class="t"><span>${hm(p.time)}　${esc(p.name)}・${pax(p)}</span><span class="tag w">${Math.max(0,Math.round((p.time-now)/MIN))} 分後</span></div><div class="row" style="margin-top:8px"><button onclick="assignSheet(${p.id})">安排座位</button></div></div>`).join('')}
+function remWatch(now){const a=remList(now).filter(p=>!fired['rem_'+p.id]);if(!a.length)return;a.forEach(p=>fired['rem_'+p.id]=1);ring();toast(`⏰ ${a[0].name} ${hm(a[0].time)} 訂位，請安排座位`)}
+function editSheet(id){const p=P.find(x=>x.id===id);
+  openSheet(`<h3>修改訂位</h3><label>稱呼</label><input id="en" value="${esc(p.name)}"><div class="row3" style="margin-top:6px"><div><label>日期</label><input id="ed" type="date" value="${dstr(p.time)}"></div><div><label>時間</label><input id="et" type="time" min="${hhmm(OPEN)}" max="${hhmm(LAST)}" value="${hm(p.time)}"></div></div><div class="row3">${num('ea','大人',p.adults??Math.max(1,p.size-(p.kids||0)),1)}${num('ek','小孩',p.kids||0,0)}${num('ec','兒童椅',p.chair||0,0)}</div><div class="row" style="margin-top:14px"><button class="g" onclick="closeSheet()">取消</button><button onclick="saveEdit(${id})">儲存</button></div>`)}
+function saveEdit(id){const p=P.find(x=>x.id===id),ad=rn('ea',1),kids=rn('ek',0),chair=rn('ec',0);
+  if(!$('ed').value||!$('et').value){toast('請選擇日期與時間');return}
+  const[hh,mm]=$('et').value.split(':'),[y,mo,da]=$('ed').value.split('-'),time=new Date(+y,mo-1,+da,+hh,+mm,0,0).getTime(),size=ad+kids;
+  if(badHours(time)){toast(hoursMsg());return}const c=holdIds(p).map(t=>clash(t,time,size,id)).find(Boolean);if(c){toast('預留的桌子在新時段已有其他訂位：'+c.name);return}
+  p.name=$('en').value.trim()||p.name;p.adults=ad;p.kids=kids;p.chair=chair;p.size=size;p.time=time;delete fired['rem_'+id];
+  const hs=holdIds(p).map(x=>T.find(y=>y.id===x)),mx=hs.reduce((a,t)=>a+(t?t.max:0),0);
+  if(hs.length&&mx<size){p.holds=[];p.hold='';toast('人數超過預留桌，已取消預留，請重新安排')}else toast('已修改');
+  save(p);closeSheet();draw()}
+async function permMgr(){try{const pm=await claude.use('permissions');await pm.manage()}catch(e){toast('請從頁面右上角選單開啟 Permissions')}}
+function autoSeat(id){const p=P.find(x=>x.id===id),now=Date.now();
+  if(p.size>MAXT){const a=autoSplit(p,now,'seat');if(!a){toast('空位不足');return}seatMulti(id,a.map(t=>t.id))}
+  else{const g=recs(p,now).find(o=>o.ok);if(!g){toast('目前沒有可直接入座的桌子');return}seatP(id,g.t.id)}}
+function seatStrip(now){const held=t=>holdsOf(t.id).find(r=>r.status==='waiting'||r.time<eodMs());
+  const fr=T.filter(t=>!seatOf(t.id)&&!held(t)),seats=fr.reduce((a,t)=>a+t.cap,0),total=T.reduce((a,t)=>a+t.cap,0),hc=T.filter(t=>!seatOf(t.id)&&held(t)).length;
+  let h=`<div class="p" style="padding:10px"><div class="t"><span>空位 <b style="font-size:22px">${seats}</b> / ${total} 位</span><span class="lg" style="margin:0">空桌 ${fr.length}/${T.length}${hc?'・預留 '+hc:''}</span></div>`;
+  ['B區','A區','C區','窗台'].forEach(z=>{h+=`<div class="zr"><span class="zl">${z.replace('區','')}</span><div class="chips">`+T.filter(t=>t.zone===z).map(t=>{const sp=seatOf(t.id);let c='s0',f=`freeSheet('${t.id}')`;
+    if(sp){const left=Math.round((sp.end-now)/MIN);c=left<0?'s3':left<=15?'s2':'s1';f=`tableSheet('${t.id}')`}else if(held(t)){c='s4';f=`holdSheet('${t.id}')`}
+    return `<button class="chip ${c}" onclick="${f}">${t.id}</button>`}).join('')+'</div></div>'});
+  return h+'</div>'}
+// ===== 客滿與訂位預估 =====
+const OPEN=10*60+30,LAST=18*60; // 營業開始、最晚訂位（分鐘），可依店內調整
+const hhmm=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
+const badHours=t=>{const d=new Date(t),m=d.getHours()*60+d.getMinutes();return m<OPEN||m>LAST};
+const hoursMsg=()=>`訂位時間需在營業時間內：${hhmm(OPEN)}–${hhmm(LAST)}`;
+let PRE=null,FC={size:2,date:'',keep:0};
+const dayMs=ds=>{const[y,m,d]=ds.split('-');return new Date(+y,m-1,+d,0,0,0,0).getTime()};
+const isFree=(b,id,s,e)=>!b[id].some(x=>x[0]<e&&s<x[1]);
+const pendRes=now=>P.filter(p=>p.type==='res'&&p.status==='booked'&&p.time>now-GRACE*MIN);
+function baseBusy(now){const busy={};T.forEach(t=>busy[t.id]=[]);
+  P.filter(p=>p.status==='seated').forEach(p=>{const e=expEnd(p,now)+BUF*MIN;(p.tables||[p.table]).forEach(t=>{if(busy[t])busy[t].push([p.start,e])})});
+  const E=etaAll(now);
+  P.filter(p=>p.status==='waiting').forEach(p=>{const e=E[p.id];if(e&&e.ts){const d=(est(p.size)+BUF)*MIN;e.ts.forEach(t=>busy[t].push([e.start,e.start+d]))}});
+  return busy}
+function placeRes(b0,list,now){const busy={};for(const k in b0)busy[k]=b0[k].slice();const bad=[];
+  list.slice().sort((a,b)=>a.time-b.time).forEach(r=>{
+    const s=Math.max(r.time,now),e=s+(dur(r.size)+BUF)*MIN,fr=t=>isFree(busy,t.id,s,e);let pick=null;
+    const hs=holdIds(r).map(x=>T.find(y=>y.id===x)).filter(Boolean);
+    if(hs.length&&hs.every(fr))pick=hs;
+    else if(r.size>MAXT){const go=arr=>{const a=arr.filter(fr).sort((x,y)=>y.cap-x.cap);let sum=0;const o=[];for(const t of a){if(sum>=r.size)break;o.push(t);sum+=t.cap}return sum>=r.size?o:null};pick=go(T.filter(t=>!t.win))||go(T)}
+    else{const c=fit(r.size).filter(fr).sort((a,b)=>score(a,r.size)-score(b,r.size))[0];if(c)pick=[c]}
+    if(pick)pick.forEach(t=>busy[t.id].push([s,e]));else bad.push(r)});
+  return {busy,bad}}
+function forecastRows(now){const b0=baseBusy(now),{busy}=placeRes(b0,pendRes(now),now),E=etaAll(now),q=P.filter(p=>p.status==='waiting'),rows=[];
+  const d=new Date(now);d.setMinutes(Math.ceil(d.getMinutes()/30)*30,0,0);const times=[now];
+  for(let t=d.getTime();t<=now+6*60*MIN;t+=30*MIN)if(t>now+5*MIN)times.push(t);
+  times.forEach(tm=>{const fr=T.filter(t=>isFree(busy,t.id,tm,tm+1));
+    rows.push({t:tm,seats:fr.reduce((a,t)=>a+t.cap,0),tables:fr.length,wait:q.reduce((a,p)=>{const e=E[p.id];return a+(!e||e.start>tm?p.size:0)},0)})});
+  return {rows,E,q}}
+function bookable(now,ds,size,keep){const b0=baseBusy(now),res=pendRes(now),n0=placeRes(b0,res,now).bad.length,base=dayMs(ds),out=[];
+  let st=base+OPEN*MIN;if(st<now){const d=new Date(now);d.setMinutes(Math.ceil(d.getMinutes()/30)*30,0,0);st=d.getTime()}
+  for(let t=st;t<=base+LAST*MIN;t+=30*MIN){const r=placeRes(b0,[...res,{id:-2,size,time:t,holds:[]}],now);
+    const left=T.filter(x=>isFree(r.busy,x.id,t,t+1)).length;
+    out.push({t,ok:r.bad.length===n0&&!r.bad.some(x=>x.id===-2)&&left>=keep})}
+  return out}
+function forecastPage(now){const {rows,E,q}=forecastRows(now),total=T.reduce((a,t)=>a+t.cap,0),qp=q.reduce((a,p)=>a+p.size,0),st=q.map(p=>E[p.id]&&E[p.id].start).filter(Boolean),full=rows.filter(r=>r.tables===0);
+  let h=`<h2 style="margin-top:0">候位與客滿預估</h2><div class="p"><div class="t"><span>目前候位</span><b>${q.length} 組・${qp} 人</b></div><div class="rec">${q.length&&st.length?`預計 <b>${hm(Math.max(...st))}</b> 全部入座`:'目前沒有人候位'}${full.length?`<br>預計客滿：<b>${rows[0].tables===0?'現在':hm(full[0].t)}</b> 起，至 <b>${hm(full[full.length-1].t+30*MIN)}</b> 前後`:'<br>未來 6 小時內不會客滿'}</div></div><div class="p">`;
+  h+=rows.map((r,i)=>{const pct=Math.round((total-r.seats)/total*100),c=r.tables===0?'bad':r.tables<=2?'warn':'use';
+    return `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="width:46px;font-weight:700">${i?hm(r.t):'現在'}</span><div class="bar" style="flex:1;height:14px;margin:0"><i style="width:${pct}%;background:var(--${c})"></i></div><span style="width:112px;font-size:13px;text-align:right">${r.tables===0?'客滿':'空 '+r.seats+' 位'}${r.wait?'・候 '+r.wait+' 人':''}</span></div>`}).join('')+'</div>';
+  const ds=FC.date||dstr(now),sl=bookable(now,ds,FC.size,FC.keep),ok=sl.find(x=>x.ok);
+  h+=`<h2>想訂位？查詢可訂時段</h2><div class="p"><div class="row3">${num('fcs','人數',FC.size,1,`onchange="FC.size=rn('fcs',1);this.blur();draw()"`)}<div><label>日期</label><input type="date" value="${ds}" onchange="FC.date=this.value;this.blur();draw()"></div>${num('fck','保留現場桌',FC.keep,0,`onchange="FC.keep=rn('fck',0);this.blur();draw()"`)}</div>`;
+  h+=ok?`<div class="rec" style="margin-top:10px">最快可訂：<b>${hm(ok.t)}</b></div>`:'<div class="rec x" style="margin-top:10px">這一天沒有可訂的時段</div>';
+  h+='<div class="chips" style="margin-top:8px">'+sl.map(x=>x.ok?`<button class="chip s0" style="min-width:64px" onclick="quickRes('${ds}','${hm(x.t)}',${FC.size})">${hm(x.t)}</button>`:`<button class="chip s3" style="min-width:64px;opacity:.6" disabled>${hm(x.t)}</button>`).join('')+'</div><div class="lg">綠色可訂（點選直接建立訂位），紅色客滿。依目前入座、候位、訂位推算，尚未來的現場客人沒有算進去，可用「保留現場桌」留桌。</div></div>';
+  return h+learnCard(now)}
+// ===== 系統依使用紀錄學習的結果 =====
+function learnCard(now){const te=estTable(),cur=SEG(now),d30=now-30*86400000;
+  let h=`<h2>系統學習狀況</h2><div class="p"><div class="t"><span>用餐時間</span><span class="tag">目前時段：${cur}</span></div>`;
+  if(te.n>=5){h+=`<div class="rec">全部（近 ${te.n} 組）：1–2 人 <b>${te.v[0]}</b>・3–4 人 <b>${te.v[1]}</b>・5 人以上 <b>${te.v[2]}</b> 分</div>`;
+    h+=SEGS.map(k=>{const s=te.seg[k];return `<div class="lg" style="margin:2px 0">${k}（${s.n} 組）：${s.v.map((x,i)=>x?x+' 分':'沿用全部 '+te.v[i]+' 分').join('・')}</div>`}).join('')}
+  else h+='<div class="rec">離席紀錄不足 5 組，暫以 90 分鐘估算。</div>';
+  h+='<div class="lg">每個時段、每種人數累積 5 組離席紀錄後，就改用該時段的實際用餐時間（上限 90 分）。</div></div>';
+  h+=`<div class="p"><div class="t"><span>候位報時準確度</span></div>`;
+  if(te.wn>=5){const pct=Math.round((te.K-1)*100);h+=`<div class="rec">近 ${te.wn} 組候位：實際等候比原始推算${pct===0?'差不多':pct>0?'<span class="x">長 '+pct+'%</span>':'短 '+(-pct)+'%'}，報時已自動校正 <b>×${te.K.toFixed(2)}</b><br>報給客人的時間與實際平均相差 <b>${te.mae} 分</b></div>`}
+  else h+=`<div class="rec">需至少 5 組「報過時間（5 分以上）且已入座」的候位才會開始校正，目前 ${te.wn} 組。</div>`;
+  h+='</div>';
+  const res=P.filter(p=>!p.demo&&p.type==='res'&&p.time>d30&&p.time<now-GRACE*MIN&&(p.start||p.noShow)),ns=res.filter(p=>p.noShow).length;
+  const wq=P.filter(p=>!p.demo&&p.type==='wait'&&p.arrived>d30&&p.qraw!==undefined&&(p.start||p.walked)),wk=wq.filter(p=>p.walked).length;
+  h+=`<div class="p"><div class="t"><span>近 30 天</span></div><div class="rec">訂位未到：<b>${res.length?Math.round(ns/res.length*100)+'%':'—'}</b>（${ns}/${res.length} 組）<br>候位中途離開：<b>${wq.length?Math.round(wk/wq.length*100)+'%':'—'}</b>（${wk}/${wq.length} 組）</div><div class="lg">訂位逾時 ${GRACE} 分未到，預留桌會自動釋出給候位客人。取消逾時訂位時會記為「未到」。</div></div>`;
+  return h}
+function quickRes(ds,tm,n){PRE={ds,tm,n};showForm('res')}
+let CAL={y:new Date().getFullYear(),m:new Date().getMonth(),sel:''};
+function calMove(d){let m=CAL.m+d,y=CAL.y;if(m<0){m=11;y--}if(m>11){m=0;y++}CAL.y=y;CAL.m=m;draw()}
+function calSel(ds){CAL.sel=CAL.sel===ds?'':ds;draw()}
+function calendar(now){
+  const pd=n=>String(n).padStart(2,'0'),by={},td=dstr(now);
+  P.filter(p=>p.type==='res'&&p.status==='booked').forEach(p=>{const k=dstr(p.time);(by[k]=by[k]||[]).push(p)});
+  const start=new Date(CAL.y,CAL.m,1).getDay(),days=new Date(CAL.y,CAL.m+1,0).getDate();
+  let h=`<div class="p"><div class="t"><button class="g sm" onclick="calMove(-1)">◀</button><span style="font-size:17px">${CAL.y} 年 ${CAL.m+1} 月</span><button class="g sm" onclick="calMove(1)">▶</button></div><div class="cal">`;
+  '日一二三四五六'.split('').forEach(w=>h+=`<div class="cw">${w}</div>`);
+  for(let i=0;i<start;i++)h+='<div></div>';
+  for(let d=1;d<=days;d++){const k=`${CAL.y}-${pd(CAL.m+1)}-${pd(d)}`,a=by[k]||[],ppl=a.reduce((s,p)=>s+p.size,0);
+    h+=`<button class="cd${k===td?' td':''}${k===CAL.sel?' sl':''}${k<td?' pt':''}" onclick="calSel('${k}')"><b>${d}</b>${a.length?`<span class="cb">${a.length}組</span><span class="cp">${ppl}人</span>`:''}</button>`}
+  h+='</div><div class="lg">數字是當天已訂位的組數與人數，點日期查看明細。</div></div>';
+  if(CAL.sel){const a=(by[CAL.sel]||[]).sort((x,y)=>x.time-y.time),w='日一二三四五六'[new Date(CAL.sel.replace(/-/g,'/')).getDay()];
+    h+=`<h2>${CAL.sel.slice(5)}（${w}）　${a.length} 組・${a.reduce((s,p)=>s+p.size,0)} 人</h2>`;
+    if(!a.length)h+='<div class="empty">這天還沒有訂位。</div>';
+    a.forEach(p=>{h+=`<div class="p"><div class="t"><span>${hm(p.time)}　${esc(p.name)}・${pax(p)}</span></div>${holdIds(p).length?`<div class="lg" style="margin:4px 0 0">預留 ${holdIds(p).join('、')} 號桌</div>`:''}<div class="row" style="margin-top:8px"><button class="g" onclick="editSheet(${p.id})">修改</button><button class="g" onclick="cancelP(${p.id})">取消訂位</button></div></div>`});
+    h+=`<button class="g" style="width:100%" onclick="quickRes('${CAL.sel}','',2)">＋ ${CAL.sel.slice(5)} 新增訂位</button>`}
+  return h}
+function goTab(i){view=i;[0,1,2,3].forEach(k=>$('n'+k).className=k===i?'on':'');closeSheet();draw()}
+function closeSheet(){$('sh').className='';OFFER=[]}
+function openSheet(h){$('sc').innerHTML=h;$('sh').className='on'}
+function seatSheet(id){
+  const p=P.find(x=>x.id===id),r=recs(p,Date.now());
+  let h=`<h3>${esc(p.name)}・${pax(p)} 入座</h3>`;
+  if(!r.length)h+='<div class="empty">目前沒有空桌符合，請看預估等候時間。</div>';
+  r.forEach((o,i)=>{h+=`<button class="opt ${i==0&&o.ok?'r':''}" onclick="seatP(${id},'${o.t.id}')"><span><b>${o.t.id} 號桌</b>（${o.t.zone}，${o.t.cap}${o.t.max>o.t.cap?'~'+o.t.max:''}人）</span><span class="tag ${o.ok?'':'w'}">${i==0&&o.ok?'推薦':o.ok?'可坐':'會壓到訂位'}</span></button>`});
+  h+=`<button class="g" style="width:100%;margin-bottom:8px" onclick="splitOpen(${id},'seat')">多桌入座（分桌）</button><button class="g" style="width:100%" onclick="closeSheet()">關閉</button>`;openSheet(h);
+}
+function tableSheet(tid){
+  const s=seatOf(tid);if(!s)return;
+  openSheet(`<h3>${tid} 號桌・${esc(s.name)}・${pax(s)}</h3><p class="lg">入座 ${hm(s.start)}，預計 ${hm(s.end)} 離席</p>${s.tables&&s.tables.length>1?`<p class="lg">併桌：${s.tables.join('、')}</p><button style="width:100%;margin-bottom:8px" onclick="leaveTbl(${s.id},'${tid}')">只有 ${tid} 號桌離席</button><div class="row"><button class="g" onclick="leaveP(${s.id})">全部離席</button><button class="g" onclick="extend(${s.id})">加 15 分</button></div>`:`<div class="row"><button onclick="leaveP(${s.id})">離席，釋放桌位</button><button class="g" onclick="extend(${s.id})">加 15 分</button></div>`}<button class="g" style="width:100%;margin-top:8px" onclick="resSheet('${tid}')">預留這桌給之後的訂位</button><button class="g" style="width:100%;margin-top:8px" onclick="closeSheet()">關閉</button>`);
+}
+function showForm(type){
+  const pr=PRE||{};PRE=null;
+  const d=new Date();d.setMinutes(Math.ceil(d.getMinutes()/30)*30,0,0);
+  const t=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  openSheet(`<h3>${type==='res'?'新增訂位':'新增候位'}</h3><label>稱呼</label><input id="fn" placeholder="例如：王小姐">
+  <div class="row3">${num('fa','大人',pr.n||2,1)}${num('fk','小孩',0,0)}${num('fc','兒童椅',0,0)}</div>
+  ${type==='res'?`<label>訂位日期</label><input id="fd" type="date" value="${pr.ds||dstr(Date.now())}"><label>訂位時間</label><input id="ft" type="time" min="${hhmm(OPEN)}" max="${hhmm(LAST)}" value="${pr.tm||t}">`:''}
+  <div class="row" style="margin-top:14px"><button class="g" onclick="closeSheet()">取消</button><button onclick="addP('${type}')">${type==='res'?'儲存訂位':'加入候位'}</button></div>`);
+}
+function addP(type){
+  const name=$('fn').value.trim()||'客人',ad=rn('fa',1),kids=rn('fk',0),chair=rn('fc',0),size=ad+kids;let time=0;
+  if(type==='res'){if(!$('fd').value||!$('ft').value){toast('請選擇日期與時間');return}const[h,m]=$('ft').value.split(':'),[y,mo,da]=$('fd').value.split('-');time=new Date(+y,mo-1,+da,+h,+m,0,0).getTime();if(badHours(time)){toast(hoursMsg());return}}
+  const o=NP({type,name,size,adults:ad,kids,chair,time,status:type==='res'?'booked':'waiting',arrived:Date.now(),no:type==='wait'?nextNo():0});
+  if(type==='wait'){const e=etaAll(Date.now())[o.id];if(e){o.qraw=Math.round(e.raw);o.quote=e.min;save(o)}}
+  closeSheet();draw();if(type==='wait')etaSheet(o);
+}
+function demo(){const n=Date.now(),mk=(m,name,size,k)=>NP({type:'res',name,size,adults:size-(k||0),kids:k||0,chair:k?1:0,time:Math.ceil((n+m*MIN)/MIN)*MIN,status:'booked',demo:1});
+  mk(20,'示範陳先生',4);mk(35,'示範林小姐',2);mk(45,'示範張家',6,2);mk(60,'示範黃先生',4);
+  const sit=(tid,name,size,ago,tea)=>{const s=n-ago*MIN;return NP({type:'wait',name,size,adults:size,kids:0,chair:0,time:0,status:'seated',table:tid,tables:[tid],start:s,end:s+90*MIN,tea,teaT:tea===0?[tid]:[],arrived:s,demo:1})};
+  sit('1','示範李家',4,70,1);sit('2','示範吳先生',2,40,1);sit('3','示範周家',4,7,0);sit('12','示範聚餐',8,30,1);sit('13','示範情侶',2,60,1);
+  NP({type:'wait',name:'示範候位',size:3,adults:3,kids:0,chair:0,time:0,status:'waiting',arrived:n-5*MIN,no:nextNo(),demo:1});
+  draw();toast('已載入示範案例')}
+function demoOff(){ask('取消所有示範資料？（不會影響真實訂位）',()=>{P.filter(p=>p.demo).forEach(p=>{if(DB)DB.doc(String(p.id)).delete().catch(()=>{});delete LOC[p.id]});P=P.filter(p=>!p.demo);save();draw();toast('已取消示範資料')})}
+function resetAll(){ask('清除所有資料？',()=>{P.forEach(p=>{if(DB)DB.doc(String(p.id)).delete().catch(()=>{})});P=[];LOC={};save();draw()})}
+// ===== 匯入訂位（讀取後先核對）=====
+let IMP=[];
+function importSheet(){openSheet(`<h3>匯入訂位</h3><p class="lg">擇一即可：選照片／截圖、選文字檔（txt、csv），或直接貼上文字。照片會在這支手機上辨識文字，不會上傳；手寫字可能認不準。讀取後先列出內容，核對無誤才會儲存。每筆請包含時間與人數，例如「王小姐 6/12 18:00 4大1小 兒童椅1」。</p><label>照片或截圖</label><input id="imf" type="file" accept="image/*"><label>文字檔（txt、csv）</label><input id="imt" type="file"><label>或貼上訂位文字</label><textarea id="imx" rows="4" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit" placeholder="例如：王小姐 6/12 18:00 4大1小 兒童椅1"></textarea><div class="row" style="margin-top:12px"><button class="g" onclick="closeSheet()">取消</button><button onclick="readFile()">開始讀取</button></div><div id="imst" class="lg"></div>`)}
+const toURL=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('讀檔失敗'));r.readAsDataURL(f)});
+const isImg=f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name||'');
+async function shrink(f){let bm=null;try{bm=await createImageBitmap(f)}catch(e){}
+  if(!bm){let u=await toURL(f);if(!f.type)u=u.replace(/^data:[^;,]*/,'data:image/jpeg');
+    bm=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error('這張圖片格式手機無法開啟（可能是 HEIC），請改用 JPG／PNG 或截圖'));im.src=u})}
+  const k=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('圖片處理失敗')),'image/jpeg',.85))}
+// ===== 本機辨識（不需 AI）：文字／CSV／照片 =====
+const _fw=t=>t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/：/g,':').replace(/／/g,'/').replace(/\u3000/g,' ');
+const _cn={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+const _num=t=>{if(/^\d+$/.test(t))return +t;if(t==='十')return 10;if(t.length===2&&t[0]==='十')return 10+_cn[t[1]];if(t.length===2&&t[1]==='十')return _cn[t[0]]*10;if(t.length===3&&t[1]==='十')return _cn[t[0]]*10+_cn[t[2]];return _cn[t]};
+const _p2=n=>String(n).padStart(2,'0');
+const _CHAIR='(?:兒童椅|寶寶椅|BB椅|bb椅|嬰兒椅)',_NUM='(\\d+|[一二兩三四五六七八九十]+)';
+function parseLine(raw){
+  let t=_fw(raw).replace(/[，、；;|\t]/g,' ').replace(/\s+/g,' ').trim();if(!t)return null;
+  t=t.replace(/0\d{1,2}-?\d{3,4}-?\d{3,4}|\d{9,}/g,' ');
+  let m,date=null,time=null,unsure=false;
+  const dd=k=>{const d=new Date(Date.now()+k*86400000);return dstr(d.getTime())};
+  if(m=t.match(/(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*[日號号]?/)){date=`${m[1]}-${_p2(m[2])}-${_p2(m[3])}`;t=t.replace(m[0],' ')}
+  else if((m=t.match(/(\d{1,2})\s*[/月]\s*(\d{1,2})\s*[日號号]?/))&&+m[1]>=1&&+m[1]<=12&&+m[2]>=1&&+m[2]<=31){const y=new Date().getFullYear();date=`${y}-${_p2(m[1])}-${_p2(m[2])}`;t=t.replace(m[0],' ')}
+  else if(/今天|今日/.test(t)){date=dd(0);t=t.replace(/今天|今日/,' ')}
+  else if(/明天|明日/.test(t)){date=dd(1);t=t.replace(/明天|明日/,' ')}
+  else if(/後天/.test(t)){date=dd(2);t=t.replace(/後天/,' ')}
+  let h=null,mi=0,mark=null;
+  if(m=t.match(/(上午|早上|中午|下午|晚上|晚間)?\s*(\d{1,2})\s*:\s*(\d{2})/)){mark=m[1];h=+m[2];mi=+m[3];t=t.replace(m[0],' ')}
+  else if(m=t.match(/(上午|早上|中午|下午|晚上|晚間)?\s*(\d{1,2}|[一二兩三四五六七八九十]+)\s*點\s*(半|\d{1,2})?\s*分?/)){mark=m[1];h=_num(m[2]);mi=m[3]==='半'?30:(m[3]?+m[3]:0);t=t.replace(m[0],' ')}
+  if(h!=null&&!isNaN(h)&&h<=24&&mi<60){
+    if(mark&&/下午|晚/.test(mark)&&h<12)h+=12;else if(mark==='中午'&&h<11)h+=12;else if(!mark&&h>=1&&h<=9){h+=12;unsure=true}
+    time=`${_p2(h)}:${_p2(mi)}`}
+  let chair=0;
+  if(m=t.match(new RegExp('(\\d+)\\s*張?\\s*'+_CHAIR,'i'))){chair=+m[1];t=t.replace(m[0],' ')}
+  else if(m=t.match(new RegExp(_CHAIR+'\\s*(\\d+)?\\s*張?','i'))){chair=m[1]?+m[1]:1;t=t.replace(m[0],' ')}
+  let ad=0,kids=0,found=false;
+  if(m=t.match(/(\d+)\s*大\s*(\d+)\s*小/)){ad=+m[1];kids=+m[2];found=true;t=t.replace(m[0],' ')}
+  else if(m=t.match(/大人\s*(\d+)\s*(?:位|人|名)?.{0,3}?小(?:孩|朋友|童)\s*(\d+)/)){ad=+m[1];kids=+m[2];found=true;t=t.replace(m[0],' ')}
+  else if(m=t.match(/(\d+)\s*(?:位|人|名)?\s*大人.{0,4}?(\d+)\s*(?:位|人|名)?\s*小(?:孩|朋友|童)/)){ad=+m[1];kids=+m[2];found=true;t=t.replace(m[0],' ')}
+  else{let tot=null,k=0;
+    if(m=t.match(new RegExp(_NUM+'\\s*(?:位|人|名)'))){tot=_num(m[1]);t=t.replace(m[0],' ')}
+    if(m=t.match(new RegExp('小(?:孩|朋友|童)\\s*'+_NUM+'?\\s*(?:位|人|名)?'))){k=m[1]?_num(m[1]):1;t=t.replace(m[0],' ')}
+    if(tot!=null&&!isNaN(tot)){found=true;if(k){if(/含/.test(raw)){ad=Math.max(1,tot-k);kids=k}else{ad=tot;kids=k;unsure=true}}else ad=tot}
+    else if(k){found=true;ad=1;kids=k;unsure=true}}
+  t=t.replace(/訂位|預約|訂|請問|麻煩|備註|電話|姓名|名字|稱呼|客人|大人|小孩|兒童|位|人|名|點|分|半|含|共|桌|上午|下午|晚上|早上|中午|晚間|今天|明天|後天|[:\/\-\d]+/g,' ');
+  const nm=(t.match(/[\u4e00-\u9fffA-Za-z]{1,8}/)||[''])[0];
+  if(!found&&!time)return date?{onlyDate:date}:null;
+  return {name:nm||'客人',date,time:time||'',ad:found?Math.min(120,ad||1):2,kids:Math.min(120,kids),chair,fp:found,ft:!!time,unsure:unsure||!time||!found||!nm}}
+function parseText(txt){const out=[];let cd=null;
+  for(const ln of _fw(txt).split(/\r?\n/)){if(!ln.trim())continue;const r=parseLine(ln);if(!r)continue;
+    if(r.onlyDate){cd=r.onlyDate;continue}
+    if(r.date)cd=r.date;else r.date=cd||dstr(Date.now());
+    const prev=out[out.length-1];
+    if(prev&&!r.ft&&r.fp&&!prev.fp){prev.ad=r.ad;prev.kids=r.kids;prev.chair=prev.chair||r.chair;prev.fp=true;if(prev.name==='客人'&&r.name!=='客人')prev.name=r.name;prev.unsure=!prev.ft;continue}
+    out.push(r)}
+  return out}
+function parseCSV(txt){
+  const rows=_fw(txt).split(/\r?\n/).filter(x=>x.trim()).map(l=>{const c=[];let cur='',q=false;for(const ch of l){if(ch==='"')q=!q;else if((ch===','||ch==='\t')&&!q){c.push(cur);cur=''}else cur+=ch}c.push(cur);return c.map(x=>x.trim())});
+  if(rows.length<2)return null;const h=rows[0],ix=re=>h.findIndex(x=>re.test(x));
+  const iN=ix(/姓名|名字|稱呼|客人|name/i),iD=ix(/日期|date/i),iT=ix(/時間|time/i),iA=ix(/大人|人數|位數|pax|人/),iK=ix(/小孩|兒童人數|kids/i),iC=ix(/椅/);
+  if(iT<0&&iA<0)return null;
+  const out=[];let cd=null;
+  rows.slice(1).forEach(c=>{const g=i=>i>=0&&c[i]?c[i]:'';
+    const a=g(iA),line=[g(iD),g(iT),g(iN),/^\d+$/.test(a)?a+'位':a,+g(iK)?'小孩'+g(iK):'',+g(iC)?'兒童椅'+g(iC):''].join(' ');
+    const r=parseLine(line);if(!r||r.onlyDate)return;if(r.date)cd=r.date;else r.date=cd||dstr(Date.now());out.push(r)});
+  return out}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('無法載入照片辨識元件，請檢查網路'));document.head.appendChild(s)})}
+async function ocr(blob,st){
+  if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  const w=await Tesseract.createWorker('chi_tra+eng',1,{logger:m=>{if(m.status==='recognizing text')st.textContent='辨識照片中… '+Math.round(m.progress*100)+'%'}});
+  const r=await w.recognize(blob);await w.terminate();return r.data.text}
+const cleanOcr=t=>t.replace(/([\u4e00-\u9fff])[ \t]+(?=[\u4e00-\u9fff])/g,'$1').replace(/(\d)\s*:\s*(\d)/g,'$1:$2').replace(/[|丨]/g,' ');
+async function readFile(){
+  const f=$('imf').files[0]||$('imt').files[0],txt=$('imx').value.trim(),st=$('imst');
+  if(!f&&!txt){st.textContent='請選擇檔案，或貼上文字';return}
+  try{
+    let text='';
+    if(f&&isImg(f)){st.textContent='讀取照片中…（第一次需下載辨識元件，約 20–40 秒）';text=cleanOcr(await ocr(await shrink(f),st))}
+    else if(f){text=await f.text();if(/[\u0000-\u0008]/.test(text.slice(0,300)))throw new Error('這不是文字檔，請改選照片，或貼上文字')}
+    else text=txt;
+    const rows=(f&&/\.csv$/i.test(f.name)?parseCSV(text):null)||parseText(text);
+    if(!rows.length)throw new Error('沒有找到訂位資料。每筆請包含時間與人數，例如「王小姐 6/12 18:00 4大1小 兒童椅1」');
+    IMP=rows.slice(0,60).map(r=>{const tm=r.time||'12:00',mm=+tm.slice(0,2)*60+ +tm.slice(3,5),inH=mm>=OPEN&&mm<=LAST;
+      return {name:r.name,date:r.date||dstr(Date.now()),time:tm,ad:r.ad,kids:r.kids,chair:r.chair,unsure:r.unsure||!inH,ok:inH}});
+    drawImp();
+  }catch(e){st.innerHTML='讀取失敗：'+esc((e&&e.message)||'請重試')}
+}
+function drawImp(){
+  let h=`<h3>請核對 ${IMP.length} 筆訂位</h3><p class="lg">橘框是系統不確定的資料，請確認或修改後再儲存。</p>`;
+  if(!IMP.length)h+='<div class="empty">沒有找到訂位資料。</div>';
+  IMP.forEach((r,i)=>{h+=`<div class="p" style="${r.unsure?'border:2px solid var(--warn)':''}"><label style="margin:0"><input type="checkbox" style="width:auto" ${r.ok?'checked':''} onchange="IMP[${i}].ok=this.checked"> 匯入這筆</label><input value="${esc(r.name)}" style="margin-top:6px" onchange="IMP[${i}].name=this.value"><div class="row3" style="margin-top:6px"><input type="date" value="${esc(r.date)}" onchange="IMP[${i}].date=this.value"><input type="time" min="${hhmm(OPEN)}" max="${hhmm(LAST)}" value="${esc(r.time)}" onchange="IMP[${i}].time=this.value"></div><div class="row3">${num('','大人',r.ad,1,`onchange="IMP[${i}].ad=Math.max(1,Math.min(120,parseInt(this.value)||1))"`)}${num('','小孩',r.kids,0,`onchange="IMP[${i}].kids=Math.max(0,Math.min(120,parseInt(this.value)||0))"`)}${num('','兒童椅',r.chair,0,`onchange="IMP[${i}].chair=Math.max(0,Math.min(120,parseInt(this.value)||0))"`)}</div></div>`});
+  h+='<div class="row"><button class="g" onclick="closeSheet()">取消</button><button onclick="saveImp()">確認並儲存</button></div>';openSheet(h);
+}
+function saveImp(){let n=0,d=0,bad=0;IMP.filter(r=>r.ok).forEach(r=>{const[h,m]=r.time.split(':'),[y,mo,da]=r.date.split('-'),time=new Date(+y,mo-1,+da,+h,+m,0,0).getTime();if(isNaN(time))return;if(badHours(time)){bad++;return}
+  if(P.some(p=>p.type==='res'&&p.status==='booked'&&p.time===time&&p.name===r.name)){d++;return}
+  NP({type:'res',name:r.name,size:r.ad+r.kids,adults:r.ad,kids:r.kids,chair:r.chair,time,status:'booked'});n++});
+  closeSheet();draw();toast(`已匯入 ${n} 筆`+(d?`，略過重複 ${d} 筆`:'')+(bad?`，${bad} 筆不在營業時間已略過`:''))}
+// ===== 畫面 =====
+function draw(){_est=null;
+  const now=Date.now();
+  $('clk').textContent=hm(now);
+  const seated=P.filter(p=>p.status==='seated'),wait=P.filter(p=>p.status==='waiting'),book=P.filter(p=>p.status==='booked');
+  $('sum').innerHTML=`空桌 ${T.length-seated.length}/${T.length}<br>等候 ${wait.length} 組・訂位未到 ${book.length} 組<br>${sync}・${window.__uname||''}・v22`;
+  const ae=document.activeElement;if(!(view===3&&ae&&ae.tagName==='INPUT'&&$('m').contains(ae)))$('m').innerHTML=view===2?teaPage(now):view===3?forecastPage(now):teaBar(now)+remBar(now)+(view?tables(now):counter(now,wait,book));teaWatch(now);if(view!==2){remWatch(now);relWatch(now)}
+}
+function counter(now,wait,book){
+  let h=seatStrip(now)+`<div class="btns"><button onclick="showForm('res')">＋ 訂位</button><button onclick="showForm('wait')">＋ 候位</button><button class="g" onclick="importSheet()">匯入檔案</button></div>${quoteBar(now)}<h2>等候入座（${wait.length}）</h2>`;
+  wait.sort((a,b)=>(a.type==='res'?0:1)-(b.type==='res'?0:1)||(a.type==='res'?a.time-b.time:a.arrived-b.arrived));
+  if(!wait.length)h+='<div class="empty">目前沒有人在等。客人到店時，按下方訂位的「到店」。</div>';
+  const E=etaAll(now),taken=new Set();
+  wait.forEach(p=>{
+    const e=E[p.id],r=recs(p,now).filter(o=>!taken.has(o.t.id)),g=r.find(o=>o.ok),w=Math.floor((now-p.arrived)/MIN),auto=p.size>MAXT?!!autoSplit(p,now,'seat'):!!(g&&e&&e.min===0);if(g&&e&&e.min===0&&p.size<=MAXT)taken.add(g.t.id);
+    let line;
+    if(p.size>MAXT){const a=autoSplit(p,now,'seat');line=a?`<span>人數多需分桌，建議 <b>${a.map(t=>t.id).join('、')} 號桌</b></span>`:(e?`<span class="x">空位不足，預估等候約 <b>${e.min} 分</b>（約 ${hm(e.at)} 入座）</span>`:'<span class="x">座位總數不夠，請手動安排</span>')}else if(!e)line='<span class="x">沒有適合的桌型，請手動安排</span>';
+    else if(e.min===0)line=g?`<span>建議入座 <b>${g.t.id} 號桌</b>（可用 ${dur(p.size)} 分）</span>`:'<span>可立即入座，請按「入座」選桌</span>';
+    else line=`<span class="x">預估等候約 <b>${e.min} 分</b>（約 ${hm(e.at)} 入座）・前面 ${e.ahead} 組</span>`;
+    h+=`<div class="p"><div class="t"><span>${p.type==='wait'&&p.no?'<b style="font-size:20px">候位'+p.no+'號</b>　':''}${esc(p.name)}・${pax(p)}</span><span class="tag ${p.type==='res'?'':'w'}">${p.type==='res'?'訂位 '+hm(p.time):'候位'}</span></div><div class="lg">已等 ${w} 分</div><div class="rec">${line}</div><div class="row"><button onclick="${p.size>MAXT?`splitOpen(${p.id},'seat')`:`seatSheet(${p.id})`}" ${r.length||p.size>MAXT?'':'disabled style="opacity:.4"'}>入座</button>${auto?`<button class="g" onclick="autoSeat(${p.id})">自動入座</button>`:''}${p.type==='res'?`<button class="g" onclick="unarrive(${p.id})">取消到店</button>`:''}<button class="g" onclick="cancelP(${p.id})">${p.type==='res'?'取消訂位':'取消'}</button></div></div>`;
+  });
+  const eod=new Date();eod.setHours(24,0,0,0);const tb=book.filter(p=>p.time<eod&&p.time>now-12*3600000),fb=book.filter(p=>p.time>=eod);h+=`<h2>今日訂位（未到 ${tb.length}）</h2>`;
+  if(!tb.length)h+='<div class="empty">今天沒有待到訂位。</div>';
+  tb.sort((a,b)=>a.time-b.time).forEach(p=>{
+    const d=Math.round((p.time-now)/MIN),late=d<-15;
+    h+=`<div class="p"><div class="t"><span>${hm(p.time)}　${esc(p.name)}・${pax(p)}</span><span class="tag ${late?'b':d<=EARLY?'w':''}">${late?'逾時 '+(-d)+' 分':d>0?d+' 分後':'準時'}</span></div>${holdIds(p).length?`<div class="lg" style="margin:4px 0 0">${-d>GRACE?'原預留 '+holdIds(p).join('、')+' 號桌，已逾時釋出給候位':'預留 '+holdIds(p).join('、')+' 號桌'}</div>`:''}<div class="row" style="margin-top:8px"><button onclick="arrive(${p.id})">到店</button><button class="g" onclick="editSheet(${p.id})">修改</button><button class="g" onclick="cancelP(${p.id})">${late?'未到取消':'取消'}</button></div></div>`;
+  });
+  h+=`<h2>預約日曆（未來訂位 ${fb.length} 組）</h2>`;h+=calendar(now);
+  h+=`<div class="btns" style="margin-top:20px"><button class="g sm" onclick="linkSheet()">茶水區連結</button><button class="g sm" onclick="doLogout()">登出（${window.__uname||''}）</button><button class="g sm" onclick="demo()">載入示範案例</button><button class="g sm" onclick="demoOff()">範例取消</button></div><div class="lg">示範案例只用來練習，按「範例取消」只會刪除示範資料，不影響真實訂位。</div>`;
+  return h;
+}
+function tables(now){
+  let h='<div class="lg">綠＝空桌　藍＝用餐中　橘＝15 分內結束　紅＝已超時。綠＝空桌（點選入座或預留）　紫＝已預留。點用餐中的桌子可離席。</div>';
+  ['B區','A區','C區','窗台'].forEach(z=>{
+    h+=`<h2>${z}</h2><div class="grid">`;
+    T.filter(t=>t.zone===z).sort((a,b)=>a.id-b.id).forEach(t=>{
+      const s=seatOf(t.id),cap=`${t.cap}${t.max>t.cap?'~'+t.max:''}人`;
+      if(!s){const hd=holdsOf(t.id).find(r=>r.status==='waiting'||r.time<eodMs());if(hd){h+=`<button class="tb s4" onclick="holdSheet('${t.id}')"><div class="n">${t.id}<span class="c"> ${cap}</span></div><div class="i">預留 ${hm(hd.time)}</div><div class="i">${esc(hd.name)} ${hd.size}人</div></button>`;return}
+      h+=`<button class="tb s0" onclick="freeSheet('${t.id}')"><div class="n">${t.id}</div><div class="c">${cap}</div><div class="i">空桌・點選入座</div></button>`;return}
+      const left=Math.round((s.end-now)/MIN),cls=left<0?3:left<=15?2:1,pct=Math.min(100,Math.max(0,(now-s.start)/(s.end-s.start)*100));
+      h+=`<button class="tb s${cls}" onclick="tableSheet('${t.id}')"><div class="n">${t.id}<span class="c"> ${cap}</span></div><div class="i">${esc(s.name)} ${s.size}人${s.chair?'🪑':''}${s.tables&&s.tables.length>1?' 併桌':''}${s.tea===0&&teaT(s).includes(t.id)?' ☕待送':''}</div><div class="i">${left<0?'超時 '+(-left):'剩 '+left} 分</div><div class="bar"><i style="width:${pct}%"></i></div></button>`;
+    });
+    h+='</div>';
+  });
+  return h;
+}
+sndTxt();addEventListener('hashchange',()=>{if(location.hash==='#tea')goTab(2)});if(location.hash==='#tea')goTab(2);else draw();setInterval(draw,5000);
+</script></body></html>
