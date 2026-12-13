@@ -290,6 +290,17 @@ function undoEnd(){const u=UNDO;UNDO=null;$('toast').style.display='none';if(!u)
   if((u.tables||[u.table]).some(x=>{const s=seatOf(x);return s&&s.id!==u.id})){toast('桌子已有其他客人，無法復原');return}
   Object.keys(p).forEach(k=>delete p[k]);Object.assign(p,u);closeSheet();save(p);draw();toast('已復原')}
 function setSize(id,n){const p=P.find(x=>x.id===id);if(!p)return;p.size=n;p.adults=Math.max(1,n-(p.kids||0));save(p);draw();tableSheet(String((p.tables||[p.table])[0]))}
+// ===== 一鍵整批：桌位客滿／茶水全部已送／櫃檯收班結束 =====
+const bulkFree=()=>T.filter(t=>!seatOf(t.id)&&!holdsOf(t.id).some(r=>r.status==='waiting'||r.time<eodMs()));
+function allFull(){const fr=bulkFree();if(!fr.length){toast('沒有空桌');return}
+  ask(`${fr.length} 張空桌全部改成客滿入座？（每桌先記標準人數，之後點桌子可改）`,()=>{const n=Date.now(),ps=fr.map(t=>{const p={id:newId(),type:'wait',name:'現場客人',size:t.cap,adults:t.cap,kids:0,chair:0,time:0,status:'seated',table:t.id,tables:[t.id],start:n,end:n+dur(t.cap)*MIN,tea:0,teaT:[t.id],arrived:n,bulk:1};P.push(p);return p});
+    save(...ps);draw();toast(`已客滿 ${ps.length} 張桌，已通知茶水區`)})}
+function allTea(){const ps=[...new Set(pend().map(x=>x.p))];if(!ps.length){toast('沒有待送茶的桌子');return}
+  const n=Date.now();ps.forEach(p=>{p.tea=1;p.teaT=[];p.teaAt=n});save(...ps);draw();toast(`已全部送茶（${ps.length} 組）`)}
+function allEnd(){const eod=eodMs(),w=P.filter(p=>p.status==='waiting'),b=P.filter(p=>p.status==='booked'&&p.time<eod);
+  if(!w.length&&!b.length){toast('目前沒有候位和今日訂位');return}
+  ask(`一鍵結束：清除候位 ${w.length} 組、今日未到訂位 ${b.length} 組？（明天以後的訂位不受影響，用餐中的桌子也不動）`,()=>{const n=Date.now(),ps=[...w,...b];
+    ps.forEach(p=>{p.status='done';p.doneAt=n;p.closed=1});save(...ps);draw();toast(`已結束：候位 ${w.length} 組、訂位 ${b.length} 組`)})}
 // ===== 自動帶位：桌子空出時，直接建議下一組 =====
 // 優先順序沿用「候位預估」的排程，所以帶位結果和報給客人的時間一致；排程外再依排隊順序找人數合適、不會壓到訂位的客人
 let OFFER=[];
@@ -323,7 +334,7 @@ const pend=()=>P.filter(p=>p.status==='seated'&&p.tea===0).flatMap(p=>teaT(p).ma
 const multi=p=>p.tables&&p.tables.length>1?'（併桌）':'';
 function teaBar(now){const a=pend();if(!a.length)return'';
   return '<h2 style="margin-top:0">待送茶點</h2>'+a.map(({p,tid})=>{const m=Math.floor((now-p.start)/MIN),c=m>=TEA[1]?'b':m>=TEA[0]?'w':'';return `<div class="p" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="font-size:20px">${tid} 號桌</b> <span class="tag ${c}">已等 ${m} 分${m>=TEA[0]?'，請催茶水':''}</span><div class="lg" style="margin:0">${esc(p.name)}・${pax(p)}${multi(p)}</div></div><button class="g sm" onclick="teaDone(${p.id},'${tid}')">代按已送</button></div>`}).join('')}
-function teaPage(now){const a=pend();let h=`<h2 style="margin-top:0">茶水區　待送茶點（${a.length}）</h2>`;
+function teaPage(now){const a=pend();let h=`${a.length?`<button style="width:100%;min-height:56px;font-size:18px;margin-bottom:8px" onclick="allTea()">一鍵已送茶（全部 ${a.length} 桌）</button>`:''}<h2 style="margin-top:0">茶水區　待送茶點（${a.length}）</h2>`;
   if(!a.length)h+='<div class="empty" style="font-size:18px">目前沒有需要送茶的桌子。新入座的桌號會自動出現在這裡。</div>';
   a.forEach(({p,tid})=>{const m=Math.floor((now-p.start)/MIN),c=m>=TEA[1]?'s3':m>=TEA[0]?'s2':'s1';
     h+=`<div class="p ${c}" style="padding:16px"><div style="font-size:56px;font-weight:800;line-height:1.1">${tid} 號桌</div><div style="font-size:18px;margin:6px 0">${esc(p.name)}・${pax(p)}${multi(p)}${p.chair?'，帶兒童椅 '+p.chair+' 張':''}</div><div style="font-size:14px">入座 ${hm(p.start)}，已等 ${m} 分${m>=TEA[0]?'，請盡快送茶':''}</div><button style="width:100%;margin-top:10px;min-height:56px;font-size:18px" onclick="teaDone(${p.id},'${tid}')">已送茶</button></div>`});
@@ -644,11 +655,12 @@ function draw(){_est=null;
   const now=Date.now();
   $('clk').textContent=hm(now);
   const seated=P.filter(p=>p.status==='seated'),wait=P.filter(p=>p.status==='waiting'),book=P.filter(p=>p.status==='booked');
-  $('sum').innerHTML=`空桌 ${T.length-seated.length}/${T.length}<br>等候 ${wait.length} 組・訂位未到 ${book.length} 組<br>${sync}・${window.__uname||''}・v23`;
+  $('sum').innerHTML=`空桌 ${T.length-seated.length}/${T.length}<br>等候 ${wait.length} 組・訂位未到 ${book.length} 組<br>${sync}・${window.__uname||''}・v24`;
   const ae=document.activeElement;if(!(view===3&&ae&&ae.tagName==='INPUT'&&$('m').contains(ae)))$('m').innerHTML=view===2?teaPage(now):view===3?forecastPage(now):teaBar(now)+remBar(now)+(view?tables(now):counter(now,wait,book));teaWatch(now);if(view!==2){remWatch(now);relWatch(now)}
 }
 function counter(now,wait,book){
-  let h=seatStrip(now)+`<div class="btns"><button onclick="showForm('res')">＋ 訂位</button><button onclick="showForm('wait')">＋ 候位</button><button class="g" onclick="importSheet()">匯入檔案</button></div>${quoteBar(now)}<h2>等候入座（${wait.length}）</h2>`;
+  const nb=book.filter(p=>p.time<eodMs()).length;
+  let h=(wait.length||nb?`<button class="g" style="width:100%;margin-bottom:8px;border-color:var(--bad);color:var(--bad)" onclick="allEnd()">一鍵結束（清除候位 ${wait.length} 組・今日訂位 ${nb} 組）</button>`:'')+seatStrip(now)+`<div class="btns"><button onclick="showForm('res')">＋ 訂位</button><button onclick="showForm('wait')">＋ 候位</button><button class="g" onclick="importSheet()">匯入檔案</button></div>${quoteBar(now)}<h2>等候入座（${wait.length}）</h2>`;
   wait.sort((a,b)=>(a.type==='res'?0:1)-(b.type==='res'?0:1)||(a.type==='res'?a.time-b.time:a.arrived-b.arrived));
   if(!wait.length)h+='<div class="empty">目前沒有人在等。客人到店時，按下方訂位的「到店」。</div>';
   const E=etaAll(now),taken=new Set();
@@ -671,16 +683,16 @@ function counter(now,wait,book){
   return h;
 }
 function tables(now){
-  let h='<div class="lg">綠＝空桌　藍＝用餐中　橘＝15 分內結束　紅＝已超時　紫＝已預留。下方按鈕一鍵：客滿 → 送茶 → 結束；點桌號看詳細、改人數。</div>';
+  const nf=bulkFree().length;
+  let h=`<button style="width:100%;margin-bottom:8px" ${nf?'':'disabled style="opacity:.4;width:100%;margin-bottom:8px"'} onclick="allFull()">一鍵客滿（${nf} 張空桌全部入座）</button><div class="lg">綠＝空桌　藍＝用餐中　橘＝15 分內結束　紅＝已超時　紫＝已預留。點桌子可入座、離席、改人數。</div>`;
   ['B區','A區','C區','窗台'].forEach(z=>{
     h+=`<h2>${z}</h2><div class="grid">`;
     T.filter(t=>t.zone===z).sort((a,b)=>a.id-b.id).forEach(t=>{
       const s=seatOf(t.id),cap=`${t.cap}${t.max>t.cap?'~'+t.max:''}人`;
-      if(!s){const hd=holdsOf(t.id).find(r=>r.status==='waiting'||r.time<eodMs());if(hd){h+=`<div class="tb s4"><div onclick="holdSheet('${t.id}')"><div class="n">${t.id}<span class="c"> ${cap}</span></div><div class="i">預留 ${hm(hd.time)}</div><div class="i">${esc(hd.name)} ${hd.size}人</div></div><button class="one" onclick="holdSeat(${hd.id},'${t.id}')">到了・入座</button></div>`;return}
-      h+=`<div class="tb s0"><div onclick="freeSheet('${t.id}')"><div class="n">${t.id}<span class="c"> ${cap}</span></div><div class="i">空桌</div><div class="i">&nbsp;</div></div><button class="one" onclick="quickFull('${t.id}')">客滿</button></div>`;return}
+      if(!s){const hd=holdsOf(t.id).find(r=>r.status==='waiting'||r.time<eodMs());if(hd){h+=`<button class="tb s4" onclick="holdSheet('${t.id}')"><div class="n">${t.id}<span class="c"> ${cap}</span></div><div class="i">預留 ${hm(hd.time)}</div><div class="i">${esc(hd.name)} ${hd.size}人</div></button>`;return}
+      h+=`<button class="tb s0" onclick="freeSheet('${t.id}')"><div class="n">${t.id}</div><div class="c">${cap}</div><div class="i">空桌・點選入座</div></button>`;return}
       const left=Math.round((s.end-now)/MIN),cls=left<0?3:left<=15?2:1,pct=Math.min(100,Math.max(0,(now-s.start)/(s.end-s.start)*100));
-      const tp=s.tea===0&&teaT(s).includes(t.id);
-      h+=`<div class="tb s${cls}"><div onclick="tableSheet('${t.id}')"><div class="n">${t.id}<span class="c"> ${cap}</span></div><div class="i">${esc(s.name)} ${s.size}人${s.chair?'🪑':''}${s.tables&&s.tables.length>1?' 併桌':''}${s.tea===0&&teaT(s).includes(t.id)?' ☕待送':''}</div><div class="i">${left<0?'超時 '+(-left):'剩 '+left} 分</div><div class="bar"><i style="width:${pct}%"></i></div></div><button class="one" onclick="${tp?`teaDone(${s.id},'${t.id}')`:`quickEnd(${s.id},'${t.id}')`}">${tp?'☕ 送茶':'結束'}</button></div>`;
+      h+=`<button class="tb s${cls}" onclick="tableSheet('${t.id}')"><div class="n">${t.id}<span class="c"> ${cap}</span></div><div class="i">${esc(s.name)} ${s.size}人${s.chair?'🪑':''}${s.tables&&s.tables.length>1?' 併桌':''}${s.tea===0&&teaT(s).includes(t.id)?' ☕待送':''}</div><div class="i">${left<0?'超時 '+(-left):'剩 '+left} 分</div><div class="bar"><i style="width:${pct}%"></i></div></button>`;
     });
     h+='</div>';
   });
