@@ -54,7 +54,7 @@ input,select{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px 
 </style></head><body>
 <header><div><div class="clock" id="clk">--:--</div><button id="snd" class="g sm" onclick="toggleSnd()"></button></div><div class="sum" id="sum"></div></header>
 <main id="m"></main>
-<div id="toast"></div><nav><button id="n0" class="on" onclick="goTab(0)">櫃檯</button><button id="n1" onclick="goTab(1)">桌位</button><button id="n2" onclick="goTab(2)">茶水</button><button id="n3" onclick="goTab(3)">預估</button></nav>
+<div id="toast"></div><nav><button id="n0" class="on" onclick="goTab(0)">櫃檯</button><button id="n1" onclick="goTab(1)">桌位</button><button id="n3" onclick="goTab(3)">預估</button></nav>
 <div id="sh" onclick="if(event.target==this)closeSheet()"><div id="sc"></div></div>
 <script>
 // ===== Google 試算表連線（Apps Script）＋ 姓名密碼登入 =====
@@ -360,6 +360,9 @@ const pend=()=>P.filter(p=>p.status==='seated'&&p.tea===0).flatMap(p=>teaT(p).ma
 const multi=p=>p.tables&&p.tables.length>1?'（併桌）':'';
 function teaBar(now){const a=pend();if(!a.length)return'';
   return '<h2 style="margin-top:0">待送茶點</h2>'+a.map(({p,tid})=>{const m=Math.floor((now-p.start)/MIN),c=m>=TEA[1]?'b':m>=TEA[0]?'w':'';return `<div class="p" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="font-size:20px">${tid} 號桌</b> <span class="tag ${c}">已等 ${m} 分${m>=TEA[0]?'，請催茶水':''}</span><div class="lg" style="margin:0">${esc(p.name)}・${pax(p)}${multi(p)}</div></div><button class="g sm" onclick="teaDone(${p.id},'${tid}')">代按已送</button></div>`}).join('')}
+// 桌位頁上方：待送茶的桌號（點一下＝已送茶），顏色：藍 剛入座、橘 超過 2 分、紅 超過 5 分
+function teaChips(now){const a=pend();if(!a.length)return'';
+  return `<div class="p" style="padding:10px"><div class="t"><span>☕ 待送茶 ${a.length} 桌</span><span class="lg" style="margin:0">點桌號＝已送茶</span></div><div class="chips">`+a.map(({p,tid})=>{const m=Math.floor((now-p.start)/MIN);return `<button class="chip ${m>=TEA[1]?'s3':m>=TEA[0]?'s2':'s1'}" style="min-width:58px" onclick="teaDone(${p.id},'${tid}')">${tid}<small style="font-weight:400"> ${m}分</small></button>`}).join('')+'</div></div>'}
 function teaPage(now){const a=pend();let h=`${a.length?`<button style="width:100%;min-height:56px;font-size:18px;margin-bottom:8px" onclick="allTea()">一鍵已送茶（全部 ${a.length} 桌）</button>`:''}<h2 style="margin-top:0">茶水區　待送茶點（${a.length}）</h2>`;
   if(!a.length)h+='<div class="empty" style="font-size:18px">目前沒有需要送茶的桌子。新入座的桌號會自動出現在這裡。</div>';
   a.forEach(({p,tid})=>{const m=Math.floor((now-p.start)/MIN),c=m>=TEA[1]?'s3':m>=TEA[0]?'s2':'s1';
@@ -375,7 +378,7 @@ function ring(){if(!SND)return;try{navigator.vibrate&&navigator.vibrate([300,100
   g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.4,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.3);
   o.connect(g);g.connect(AC.destination);o.start(t+d);o.stop(t+d+.32)})}catch(e){}}
 // 超過 2 分鐘還沒送茶：每 5 秒響鈴，直到按下「已送茶」
-function teaWatch(now){const od=pend().filter(({p})=>{const m=(now-p.start)/MIN;return m>=TEA[0]&&m<120});if(!od.length)return;if(view===2){ring();return}const {p,tid}=od[0],lv=(now-p.start)/MIN>=TEA[1]?2:1,k=p.id+'_'+tid+'_'+lv;if(fired[k])return;fired[k]=1;ring();toast(`⚠ ${tid} 號桌超過 ${TEA[lv-1]} 分鐘未送茶`)}
+function teaWatch(now){const od=pend().filter(({p})=>{const m=(now-p.start)/MIN;return m>=TEA[0]&&m<120});if(!od.length)return;if(view===1){ring();return}const {p,tid}=od[0],lv=(now-p.start)/MIN>=TEA[1]?2:1,k=p.id+'_'+tid+'_'+lv;if(fired[k])return;fired[k]=1;ring();toast(`⚠ ${tid} 號桌超過 ${TEA[lv-1]} 分鐘未送茶`)}
 function freeSheet(tid){const t=T.find(x=>x.id===tid);
   const w=P.filter(p=>p.status==='waiting').sort(qOrd);
   let h=`<h3>${tid} 號桌入座（${t.cap}${t.max>t.cap?'~'+t.max:''}人）</h3>`;
@@ -384,7 +387,7 @@ function freeSheet(tid){const t=T.find(x=>x.id===tid);
 function walkIn(tid){const t=T.find(x=>x.id===tid),ad=rn('fa',1),kids=rn('fk',0),chair=rn('fc',0),size=ad+kids,name=$('fn').value.trim()||'現場客人';
   const go=()=>{const p=NP({type:'wait',name,size,adults:ad,kids,chair,time:0,status:'waiting',arrived:Date.now()});seatP(p.id,tid)};
   if(size>t.max)ask(`${size} 人超過 ${tid} 號桌上限 ${t.max} 人，特殊情況仍要入座？`,go);else go()}
-function linkSheet(){openSheet(`<h3>茶水區連結</h3><p class="lg">傳給茶水區的手機，用員工姓名密碼登入後，開啟後只顯示待送茶的桌號。</p><input id="lk" readonly value="${TEAURL}" onclick="this.select()"><div class="row" style="margin-top:12px"><button class="g" onclick="closeSheet()">關閉</button><button onclick="copyLk()">複製連結</button></div>`)}
+function linkSheet(){openSheet(`<h3>茶水區連結</h3><p class="lg">傳給茶水區的手機，用員工姓名密碼登入後，開啟後直接到「桌位」頁，最上方就是待送茶的桌號。</p><input id="lk" readonly value="${TEAURL}" onclick="this.select()"><div class="row" style="margin-top:12px"><button class="g" onclick="closeSheet()">關閉</button><button onclick="copyLk()">複製連結</button></div>`)}
 function copyLk(){$('lk').select();try{navigator.clipboard.writeText(TEAURL).then(()=>toast('已複製'),()=>toast('請長按連結複製'))}catch(e){toast('請長按連結複製')}}
 function holdSheet(tid){const hs=holdsOf(tid);let h=`<h3>${tid} 號桌　已預留</h3>`;
   hs.forEach(p=>{h+=`<div class="p"><div class="t"><span>${dstr(p.time)===dstr(Date.now())?'':dstr(p.time).slice(5)+' '}${hm(p.time)}　${esc(p.name)}・${pax(p)}</span></div><div class="row" style="margin-top:8px"><button onclick="holdSeat(${p.id},'${tid}')">客人到了，入座</button><button class="g" onclick="unhold(${p.id},'${tid}')">取消預留</button></div></div>`});
@@ -556,7 +559,7 @@ function calendar(now){
     a.forEach(p=>{h+=`<div class="p"><div class="t"><span>${hm(p.time)}　${esc(p.name)}・${pax(p)}</span></div>${holdIds(p).length?`<div class="lg" style="margin:4px 0 0">預留 ${holdIds(p).join('、')} 號桌</div>`:''}<div class="row" style="margin-top:8px"><button class="g" onclick="editSheet(${p.id})">修改</button><button class="g" onclick="cancelP(${p.id})">取消訂位</button></div></div>`});
     h+=`<button class="g" style="width:100%" onclick="quickRes('${CAL.sel}','',2)">＋ ${CAL.sel.slice(5)} 新增訂位</button>`}
   return h}
-function goTab(i){view=i;[0,1,2,3].forEach(k=>$('n'+k).className=k===i?'on':'');closeSheet();draw()}
+function goTab(i){if(i===2)i=1;view=i;[0,1,3].forEach(k=>$('n'+k).className=k===i?'on':'');closeSheet();draw()}
 function closeSheet(){$('sh').className='';OFFER=[]}
 function openSheet(h){$('sc').innerHTML=h;$('sh').className='on'}
 function seatSheet(id){
@@ -700,8 +703,8 @@ function draw(){_est=null;cleanStale();
   const now=Date.now();
   $('clk').textContent=hm(now);
   const seated=P.filter(p=>p.status==='seated'),wait=P.filter(p=>p.status==='waiting'),book=P.filter(p=>p.status==='booked');
-  $('sum').innerHTML=`空桌 ${T.filter(t=>!seatOf(t.id)).length}/${T.length}<br>等候 ${wait.length} 組・訂位未到 ${book.length} 組<br>${sync}・${window.__uname||''}・v31`;
-  const ae=document.activeElement;if(!(view===3&&ae&&ae.tagName==='INPUT'&&$('m').contains(ae)))$('m').innerHTML=view===2?teaPage(now):view===3?forecastPage(now):teaBar(now)+remBar(now)+(view?tables(now):counter(now,wait,book));teaWatch(now);if(view!==2){remWatch(now);relWatch(now)}
+  $('sum').innerHTML=`空桌 ${T.filter(t=>!seatOf(t.id)).length}/${T.length}<br>等候 ${wait.length} 組・訂位未到 ${book.length} 組<br>${sync}・${window.__uname||''}・v32`;
+  const ae=document.activeElement;if(!(view===3&&ae&&ae.tagName==='INPUT'&&$('m').contains(ae)))$('m').innerHTML=view===3?forecastPage(now):(view?'':teaBar(now))+remBar(now)+(view?tables(now):counter(now,wait,book));teaWatch(now);remWatch(now);relWatch(now)
 }
 function counter(now,wait,book){
   const nb=book.filter(p=>p.time<eodMs()).length,ns=P.filter(p=>p.status==='seated').length,eb=(k,n,l)=>`<button class="g sm" style="flex:1;border-color:var(--bad);color:var(--bad)${n?'':';opacity:.35'}" ${n?'':'disabled'} onclick="endKind('${k}')">結束${l}（${n}）</button>`;
@@ -728,8 +731,8 @@ function counter(now,wait,book){
   return h;
 }
 function tables(now){
-  const nf=bulkFree().length;
-  let h=`<button style="width:100%;margin-bottom:8px" ${nf?'':'disabled style="opacity:.4;width:100%;margin-bottom:8px"'} onclick="allFull()">一鍵客滿（${nf} 張桌改成用餐中）</button><div class="lg">綠＝空桌　藍＝用餐中　黃＝30 分內結束　橘＝15 分內結束　紅＝已超時　紫＝已預留。點桌子可入座、離席、改人數。</div>`;
+  const nf=bulkFree().length,nt=pend().length,dis='disabled style="opacity:.4"';
+  let h=`<div class="row" style="margin-bottom:8px"><button ${nf?'':dis} onclick="allFull()">一鍵客滿（${nf}）</button><button ${nt?'':dis} onclick="allTea()">☕ 一鍵送茶（${nt}）</button></div>`+teaChips(now)+`<div class="lg">綠＝空桌　藍＝用餐中　黃＝30 分內結束　橘＝15 分內結束　紅＝已超時　紫＝已預留。點桌子可入座、送茶、離席、改人數；☕＝還沒送茶。</div>`;
   ZONES.forEach(z=>{
     h+=`<h2>${z}</h2><div class="grid">`;
     T.filter(t=>t.zone===z).sort((a,b)=>a.id-b.id).forEach(t=>{
@@ -743,5 +746,5 @@ function tables(now){
   });
   return h;
 }
-sndTxt();addEventListener('hashchange',()=>{if(location.hash==='#tea')goTab(2)});if(location.hash==='#tea')goTab(2);else draw();setInterval(draw,5000);
+sndTxt();addEventListener('hashchange',()=>{if(location.hash==='#tea')goTab(1)});if(location.hash==='#tea')goTab(1);else draw();setInterval(draw,5000);
 </script></body></html>
